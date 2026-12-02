@@ -5,6 +5,7 @@
  *  (Playwright + Chromium headless, adaptasi notebook "Crawler_Comments") dan menyimpan hasil per postingan ke source_comments.
  *  Pekerja dijalankan langsung setelah permintaan web (bila proc_open tersedia) dan/atau lewat cron: php cron.php comments.
  *  Komentar melekat pada sumber (postingan), jadi otomatis terlihat di semua project yang memuat postingan itu. */
+require_once __DIR__ . '/youtube.php'; // YouTube: komentar lewat Data API v3 (tanpa browser)
 const COMMENTS_MAX_PER_REQUEST = 20;  // maks. postingan per sekali pilih
 const COMMENTS_MAX_QUEUE = 100;       // maks. postingan menunggu di antrian (semua project)
 const COMMENTS_BATCH = 10;            // postingan per satu kali menjalankan browser
@@ -34,6 +35,7 @@ function comments_platform(string $url): ?string {
         if ($own || $q) return 'Facebook';
     }
     if (in_array($h, ['tiktok.com', 'www.tiktok.com', 'm.tiktok.com'], true) && preg_match('~^/@[A-Za-z0-9._]+/(?:video|photo)/\d{8,25}/?$~', $path) === 1) return 'TikTok';
+    if (yt_video_id($url) !== null && $h !== '' && preg_match('~(^|\.)(youtube\.com|youtu\.be)$~', $h) === 1) return 'YouTube';
     if (in_array($h, ['x.com', 'www.x.com', 'twitter.com', 'www.twitter.com', 'mobile.twitter.com'], true) && preg_match('~^/[A-Za-z0-9_]{1,15}/status/\d{5,25}/?$~', $path) === 1) return 'X';
     return null;
 }
@@ -43,10 +45,10 @@ function comments_enqueue(string $slug, array $ids, string $by): array {
     if (!isset(projects()[$slug])) throw new InvalidArgumentException('Project tidak ditemukan');
     comments_schema(); project_schema(); project_excluded_schema();
     $ids = array_values(array_unique(array_filter(array_map('intval', $ids), fn($i) => $i > 0)));
-    if (!$ids) throw new InvalidArgumentException('Pilih minimal satu postingan Instagram, Threads, Facebook, TikTok, atau X');
+    if (!$ids) throw new InvalidArgumentException('Pilih minimal satu postingan Instagram, Threads, Facebook, TikTok, X, atau YouTube');
     if (count($ids) > COMMENTS_MAX_PER_REQUEST) throw new InvalidArgumentException('Maksimal ' . COMMENTS_MAX_PER_REQUEST . ' postingan per sekali crawl komentar');
     $waiting = (int)one("SELECT COUNT(*) n FROM comment_jobs WHERE status IN ('queued','running')")['n'];
-    $rows = q('SELECT s.id, s.url FROM sources s WHERE s.id IN (' . in_marks($ids) . ") AND s.origin IN ('Instagram','Threads','Facebook','TikTok','X') AND s.status!='rejected'
+    $rows = q('SELECT s.id, s.url FROM sources s WHERE s.id IN (' . in_marks($ids) . ") AND s.origin IN ('Instagram','Threads','Facebook','TikTok','X','YouTube') AND s.status!='rejected'
                AND EXISTS (SELECT 1 FROM source_subjects ss WHERE ss.source_id=s.id AND ss.project=?)
                AND NOT EXISTS (SELECT 1 FROM project_excluded e WHERE e.project=? AND e.source_id=s.id)", [...$ids, $slug, $slug]);
     $queued = 0; $skipped = 0; $invalid = count($ids) - count($rows);
@@ -56,7 +58,7 @@ function comments_enqueue(string $slug, array $ids, string $by): array {
         if ($waiting + $queued >= COMMENTS_MAX_QUEUE) throw new InvalidArgumentException('Antrian komentar penuh (' . COMMENTS_MAX_QUEUE . ' postingan). Tunggu sampai sebagian selesai.');
         x('INSERT INTO comment_jobs(project,source_id,url,status,requested_by,created_at) VALUES(?,?,?,?,?,?)', [$slug, $r['id'], $r['url'], 'queued', $by, now_utc()]); $queued++;
     }
-    if (!$queued && !$skipped) throw new InvalidArgumentException('Tidak ada postingan Instagram/Threads/Facebook/TikTok/X yang valid pada pilihan ini');
+    if (!$queued && !$skipped) throw new InvalidArgumentException('Tidak ada postingan Instagram/Threads/Facebook/TikTok/X/YouTube yang valid pada pilihan ini');
     return ['queued' => $queued, 'skipped' => $skipped, 'invalid' => $invalid];
 }
 /** true bila PHP boleh menjalankan proses lain (proc_open tidak dimatikan lewat disable_functions). Bila false, antrian dikerjakan cron. */
@@ -125,7 +127,7 @@ const COMMENTS_STATUS_MSG = ['panel_not_found' => 'Panel komentar tidak ditemuka
 /** Jumlah suka & komentar yang dibaca dari halaman TikTok / X saat crawl komentar (kartu pencarian TikTok tidak menampilkannya; tweet X dari AI web search tidak punya angka): ditulis di akhir cuplikan
  *  "(suka N, komentar M)" — untuk X "(suka N, balasan M)" — supaya tampil di daftar isu (dibaca project_engagement()). Hanya untuk sumber TikTok dan X; angka lama diganti. */
 function comments_apply_stats(int $sid, array $stats): void {
-    $src = one('SELECT origin, snippet FROM sources WHERE id=?', [$sid]); if (!$src || !in_array($src['origin'], ['TikTok', 'X'], true)) return;
+    $src = one('SELECT origin, snippet FROM sources WHERE id=?', [$sid]); if (!$src || !in_array($src['origin'], ['TikTok', 'X', 'YouTube'], true)) return;
     $w = $src['origin'] === 'X' ? 'balasan' : 'komentar';
     $lk = isset($stats['likes']) && is_int($stats['likes']) && $stats['likes'] >= 0 ? $stats['likes'] : null;
     $cm = isset($stats['comments']) && is_int($stats['comments']) && $stats['comments'] >= 0 ? $stats['comments'] : null;
@@ -140,6 +142,9 @@ function comments_finish_job(array $job, array $res): void {
         if (is_array($res['stats'] ?? null)) comments_apply_stats((int)$job['source_id'], $res['stats']);
         $added = comments_store((int)$job['source_id'], $cm);
         x("UPDATE comment_jobs SET status=?, n=?, added=?, error=NULL, finished_at=? WHERE id=?", [$cm ? 'done' : 'empty', count($cm), $added, now_utc(), $job['id']]);
+    } elseif ($st === 'no_comments') { // komentar dinonaktifkan pemilik (YouTube): statistik tetap diperbarui
+        if (is_array($res['stats'] ?? null)) comments_apply_stats((int)$job['source_id'], $res['stats']);
+        x("UPDATE comment_jobs SET status='empty', n=0, added=0, error=?, finished_at=? WHERE id=?", [mb_substr((string)($res['error'] ?? 'Tanpa komentar'), 0, 300), now_utc(), $job['id']]);
     } elseif ($st === 'panel_not_found') {
         x("UPDATE comment_jobs SET status='empty', n=0, added=0, error=?, finished_at=? WHERE id=?", [COMMENTS_STATUS_MSG['panel_not_found'], now_utc(), $job['id']]);
     } elseif ($st === 'deferred') { // belum dikerjakan (memberi giliran ke crawler lain / antrian browser penuh): kembali ke antrian, tidak dihitung sebagai percobaan
@@ -150,10 +155,11 @@ function comments_finish_job(array $job, array $res): void {
 }
 /** Jalankan scraper untuk satu batch job; hasil disimpan per postingan begitu barisnya keluar. Mengembalikan pesan error proses (kosong bila lancar). */
 function comments_run_batch(array $jobs, bool &$queueFull = false): string {
-    $by = ['Instagram' => [], 'Threads' => [], 'Facebook' => [], 'TikTok' => [], 'X' => []];
+    $by = ['Instagram' => [], 'Threads' => [], 'Facebook' => [], 'TikTok' => [], 'X' => [], 'YouTube' => []];
     foreach ($jobs as $j) $by[comments_platform((string)$j['url']) ?? 'Instagram'][] = $j;   // tautan yang tidak dikenal tetap dikirim ke crawler Instagram, yang akan menolaknya dengan pesan jelas
     $errs = [];
     foreach ($by as $pf => $g) if ($g) {
+        if ($pf === 'YouTube') { yt_run_group($g); continue; } // API resmi: tanpa browser, tidak ikut antrian browser
         if ($queueFull) { foreach ($g as $j) comments_finish_job($j, ['status' => 'deferred']); continue; }
         $e = comments_run_group($g, $pf === 'Instagram' ? comments_cmd() : comments_cmd_threads(), $queueFull); if ($e !== '') $errs[] = $e; }
     return implode(' | ', $errs);

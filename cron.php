@@ -2,7 +2,7 @@
 // Dijalankan oleh cron (CLI):  php cron.php crawl 0930 | crawl 1430 | report 0930 | report 1430
 // Tambahkan argumen "force" untuk mengabaikan pengaturan auto_schedule.
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
-require __DIR__ . '/src/config.php'; foreach (['db','http','collectors','ai','pipeline','reports','projects','comments','social_crawl'] as $f) require __DIR__ . "/src/$f.php";
+require __DIR__ . '/src/config.php'; foreach (['db','http','collectors','ai','pipeline','reports','projects','comments','topics','scheduler','social_crawl'] as $f) require __DIR__ . "/src/$f.php";
 set_time_limit(1800);
 [$_, $job, $ses] = $argv + [null, '', ''];
 $force = in_array('force', $argv, true);
@@ -30,10 +30,11 @@ if ($job === 'ai') { // `php cron.php ai status` = model yang sedang dihindari; 
     foreach (['openai', 'gemini'] as $p) if (env(strtoupper($p) . '_API_KEY') !== '') echo ai_name($p) . ': ' . implode(', ', array_map(fn($r) => "$r=" . ai_model($r, $p), ['fast', 'summary', 'search'])) . "\n";
     $h = ai_health(); if (!$h) echo "tidak ada model yang sedang dihindari\n"; foreach ($h as $k => $v) echo "  dihindari: $k ({$v['why']}), sampai " . ceil(($v['until'] - time()) / 60) . " menit lagi\n"; exit(0);
 }
+if ($job === 'tick') { foreach (sched_tick() as $l) echo date('Y-m-d H:i') . ' ' . $l . "\n"; exit(0); } // penjadwal project + komentar (cron tiap 5 menit); tidak terpengaruh auto_schedule
 if (!$force && empty(settings()['auto_schedule'])) { echo "auto_schedule nonaktif, dilewati\n"; exit(0); }
 $ses = in_array($ses, ['0930', '1430'], true) ? $ses : current_session();
 if ($job === 'crawl') { $r = run_pipeline($ses, $force ? 'manual' : 'auto'); echo $r ? "crawl selesai (run #$r)\n" : "crawl lain sedang berjalan\n"; }
 elseif ($job === 'summaries') { $r = backfill_summaries(500, 1500, in_array('fallback', $argv, true)); echo $r['busy'] ? "proses ringkasan lain sedang berjalan\n" : "ringkasan: {$r['ai']} AI, {$r['shared']} disalin dari isu sama, {$r['simple']} sederhana, {$r['fallback']} sementara, {$r['error']} error, sisa {$r['left']}\n"; }
 elseif ($job === 'report') { $b = backfill_summaries(200, 600); $id = generate_report($ses, null, true); echo "laporan #$id dibuat (ringkasan baru: " . ($b['ai'] + $b['shared'] + $b['simple']) . ")\n"; } // ringkasan yang masih kosong dilengkapi dulu supaya laporan tidak berisi isu tanpa ringkasan
 elseif ($job === 'retag') { echo 'project: ' . project_tag_new(true) . " tanda subjek dibuat ulang\n"; }
-else { echo "Pakai: php cron.php crawl|report 0930|1430 [force] | summaries [fallback] | retag | instagram | comments [check] | social check | ai [status|refresh] | feeds check|sync\n"; exit(1); }
+else { echo "Pakai: php cron.php tick | crawl|report 0930|1430 [force] | summaries [fallback] | retag | instagram | comments [check] | social check | ai [status|refresh] | feeds check|sync\n"; exit(1); }

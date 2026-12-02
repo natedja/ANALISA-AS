@@ -339,7 +339,7 @@ function col_gpt(callable $L): array {
 /** Platform media sosial dari host URL; null bila bukan platform yang dikenal. */
 function social_platform(string $url): ?string {
     $h = preg_replace('/^(www|m|mobile|web|vt|vm)\./', '', strtolower((string)parse_url($url, PHP_URL_HOST)));
-    foreach (['Facebook'=>['facebook.com','fb.com','fb.watch'],'Instagram'=>['instagram.com'],'Threads'=>['threads.net','threads.com'],'TikTok'=>['tiktok.com'],'X'=>['x.com','twitter.com']] as $p => $hosts)
+    foreach (['Facebook'=>['facebook.com','fb.com','fb.watch'],'Instagram'=>['instagram.com'],'Threads'=>['threads.net','threads.com'],'TikTok'=>['tiktok.com'],'X'=>['x.com','twitter.com'],'YouTube'=>['youtube.com','youtu.be']] as $p => $hosts)
         foreach ($hosts as $d) if ($h === $d || str_ends_with($h, '.' . $d)) return $p;
     return null;
 }

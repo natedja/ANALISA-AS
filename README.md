@@ -148,3 +148,11 @@ RSS (URL kandidat; uji lewat Pengaturan), field SerpApi Trends, nama model OpenA
 
 ## Batasan beta
 SQLite (bukan MySQL/Postgres), satu admin, klaster isu via label GPT/kemiripan judul, hanya satu crawling berjalan pada satu waktu.
+
+## Tambahan 2026-12-02: YouTube, hapus massal, rangkuman isu, penjadwal
+
+- **YouTube (API v3)** `src/youtube.php`: langkah antrian *YouTube* pada Run project mencari video lewat `search.list` (kata kunci project), plus daftar video kanal bila `youtube.channels` diisi di `projects/<slug>/project.json`. Komentar diambil lewat `commentThreads.list` di antrian komentar yang sama (tanpa Playwright). Isi `YOUTUBE_API_KEY` (lihat `.env.example`). Kuota dihitung per hari (zona Pasifik, sama seperti Google) dan dibatasi `YOUTUBE_DAILY_UNITS`.
+- **Hapus massal**: kotak centang + ikon keranjang di kolom *Sentimen* (administrator). API: `POST /projects/{slug}/exclude {"ids":[...]}`.
+- **Rangkuman isu**: klik Top Isu -> `POST /projects/{slug}/topic` membuat rangkuman (apa yang terjadi, dampak, rekomendasi) dengan AI Gemini/OpenAI yang aktif; tersimpan di tabel `project_topic_summaries`. Tanpa API key AI dipakai versi sederhana.
+- **Penjadwal**: satu baris cron untuk jadwal crawling project dan crawl komentar: `*/5 * * * * php8.3 /path/cron.php tick >> /path/data/cron.log 2>&1`. Atur di Pengaturan > *Jadwal crawling project & komentar*. Cek manual: `php cron.php tick`.
+- Uji: `php tools/tests/test_features.php .`

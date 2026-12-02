@@ -84,6 +84,8 @@ const DEFAULTS = [
     'threshold'=>35,'crawl_times'=>['09:15','14:15'],'report_times'=>['09:30','14:30'],'auto_schedule'=>false,
     'report_mode'=>'B','max_age_hours'=>36,'src_news'=>true,'src_newsapi'=>true,'src_rss'=>true,'src_trends'=>true,'src_gpt'=>false,'src_social'=>false,'src_project'=>true,'src_instagram'=>true,'src_firecrawl'=>true,'quota_cooldown_min'=>120,
     'news_per_province'=>false,'trends_per_province'=>false,'notify_telegram'=>false,'notify_webhook'=>false,
+    'project_schedule'=>['on'=>false,'times'=>['08:00','16:00'],'days'=>1,'projects'=>[]], // jadwal Run project otomatis (cron tick)
+    'comment_schedule'=>['on'=>false,'times'=>['10:00'],'days'=>3,'projects'=>[],'max_posts'=>20,'recrawl_hours'=>24,'platforms'=>['Instagram','Threads','Facebook','TikTok','X','YouTube']], // jadwal crawl komentar dari hasil crawling media sosial
     'ai_sum_openai'=>true,'ai_sum_gemini'=>true, // tombol aktivasi provider AI untuk ringkasan isu (efektif bila API key-nya juga terisi)
 ];
 const UI_LAYOUTS = ['glass', 'zem']; // glass = Liquid Glass (menu atas), zem = Sidebar Neon (menu samping)

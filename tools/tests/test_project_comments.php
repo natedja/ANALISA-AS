@@ -59,7 +59,7 @@ $s1 = $ig('ok1'); $s2 = $ig('ok2'); $s3 = $ig('empty'); $s4 = $ig('nopanel'); $s
 t('project tidak dikenal ditolak', str_contains($thrown(fn() => comments_enqueue('tidak-ada', [$s1], 'admin')), 'Project tidak ditemukan'));
 t('tanpa pilihan ditolak', str_contains($thrown(fn() => comments_enqueue('uji-a', [], 'admin')), 'minimal satu'));
 t('lebih dari ' . COMMENTS_MAX_PER_REQUEST . ' postingan sekali pilih ditolak', str_contains($thrown(fn() => comments_enqueue('uji-a', range(1, COMMENTS_MAX_PER_REQUEST + 1), 'admin')), 'Maksimal ' . COMMENTS_MAX_PER_REQUEST));
-t('postingan project lain / bukan Instagram / ditolak / tidak ada: semua tidak valid', str_contains($thrown(fn() => comments_enqueue('uji-a', [$sB, $sN, $sR, 999999], 'admin')), 'tidak ada postingan instagram/threads/facebook/tiktok/x yang valid') || str_contains($thrown(fn() => comments_enqueue('uji-a', [$sB, $sN, $sR, 999999], 'admin')), 'Tidak ada postingan Instagram/Threads/Facebook/TikTok/X yang valid'));
+t('postingan project lain / bukan Instagram / ditolak / tidak ada: semua tidak valid', str_contains($thrown(fn() => comments_enqueue('uji-a', [$sB, $sN, $sR, 999999], 'admin')), 'tidak ada postingan instagram/threads/facebook/tiktok/x/youtube yang valid') || str_contains($thrown(fn() => comments_enqueue('uji-a', [$sB, $sN, $sR, 999999], 'admin')), 'Tidak ada postingan Instagram/Threads/Facebook/TikTok/X/YouTube yang valid'));
 t('tidak ada job yang terbentuk dari pilihan tidak valid', (int)one('SELECT COUNT(*) n FROM comment_jobs')['n'] === 0);
 $r = comments_enqueue('uji-a', [$s1, $s2, $s3, $s4, $s5, $sB], 'admin');
 t('lima postingan milik project masuk antrian, satu milik project lain dihitung tidak valid', $r === ['queued' => 5, 'skipped' => 0, 'invalid' => 1], json_encode($r));
@@ -106,7 +106,7 @@ x('UPDATE sources SET published_at=? WHERE id=?', [gmdate(FMT, time() - 100 * 86
 t('filter rentang waktu mengikuti tanggal postingan', !array_filter(project_comments('uji-a', 24)['comments'], fn($c) => $c['sid'] === $s2) && array_filter(project_comments('uji-a', 24 * 200)['comments'], fn($c) => $c['sid'] === $s2) !== []);
 project_link_exclude('uji-a', $s1, 'admin');
 t('link yang dihapus dari project: komentar & statusnya hilang dari project itu', !array_filter(project_comments('uji-a')['comments'], fn($c) => $c['sid'] === $s1) && !isset(project_comments('uji-a')['posts']->{$s1}));
-t('link yang dihapus tidak bisa di-crawl komentarnya', str_contains(strtolower($thrown(fn() => comments_enqueue('uji-a', [$s1], 'admin'))), 'tidak ada postingan instagram/threads/facebook/tiktok/x yang valid'));
+t('link yang dihapus tidak bisa di-crawl komentarnya', str_contains(strtolower($thrown(fn() => comments_enqueue('uji-a', [$s1], 'admin'))), 'tidak ada postingan instagram/threads/facebook/tiktok/x/youtube yang valid'));
 project_link_exclude('uji-a', $s1, 'admin', true);
 t('setelah dipulihkan, komentar tampil lagi', count(array_filter(project_comments('uji-a')['comments'], fn($c) => $c['sid'] === $s1)) === 4);
 x("UPDATE sources SET status='rejected' WHERE id=?", [$s2]);

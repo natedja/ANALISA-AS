@@ -1,7 +1,7 @@
 <?php
 /** PROJECT = satu folder di projects/<slug>/project.json (subjek + kata kunci). Berita/postingan yang cocok ditandai ke subjek lewat tabel source_subjects,
  *  lalu dibaca dashboard project (public/project.html). Memakai crawling, klasifikasi AI, dan database Analisaas yang sama. */
-const PROJECT_PLATFORMS = ['Berita online', 'Instagram', 'Facebook', 'Threads', 'X (Twitter)', 'TikTok']; // urutan = indeks `pl` di dashboard
+const PROJECT_PLATFORMS = ['Berita online', 'Instagram', 'Facebook', 'Threads', 'X (Twitter)', 'TikTok', 'YouTube']; // urutan = indeks `pl` di dashboard
 function project_schema(): void {
     static $done = false; if ($done) return;
     db()->exec("CREATE TABLE IF NOT EXISTS source_subjects(source_id INTEGER, project TEXT, subject TEXT, via TEXT DEFAULT 'kw', PRIMARY KEY(source_id, project, subject));
@@ -38,7 +38,7 @@ function projects(bool $reload = false): array { // $reload=true: baca ulang pro
             $kw = $lst($g['keywords'] ?? []); if (!$kw) continue;
             $grps[] = ['key' => (string)$g['key'], 'label' => (string)($g['label'] ?? $g['key']), 'keywords' => $kw];
         }
-        $c[$slug] = ['slug' => $slug, 'name' => (string)($j['name'] ?? $slug), 'title' => (string)($j['title'] ?? $j['name'] ?? $slug), 'subtitle' => (string)($j['subtitle'] ?? ''), 'subjects' => $subs, 'groups' => $grps];
+        $c[$slug] = ['slug' => $slug, 'name' => (string)($j['name'] ?? $slug), 'title' => (string)($j['title'] ?? $j['name'] ?? $slug), 'subtitle' => (string)($j['subtitle'] ?? ''), 'subjects' => $subs, 'groups' => $grps, 'youtube' => ['channels' => array_slice($lst(is_array($j['youtube'] ?? null) ? ($j['youtube']['channels'] ?? []) : []), 0, 10)]];
     }
     return $c;
 }
@@ -78,7 +78,7 @@ function project_link(string $url, array $subjects): void {
     project_schema(); $id = one('SELECT id FROM sources WHERE url=?', [$url])['id'] ?? null; if (!$id) return;
     foreach ($subjects as [$slug, $k]) x("INSERT OR IGNORE INTO source_subjects(source_id,project,subject,via) VALUES(?,?,?,'search')", [$id, $slug, $k]);
 }
-function project_platform(string $origin): int { return ['Instagram' => 1, 'Facebook' => 2, 'Threads' => 3, 'X' => 4, 'TikTok' => 5][$origin] ?? 0; }
+function project_platform(string $origin): int { return ['Instagram' => 1, 'Facebook' => 2, 'Threads' => 3, 'X' => 4, 'TikTok' => 5, 'YouTube' => 6][$origin] ?? 0; }
 
 /** Collector kata kunci project: Google News RSS (tanpa key) + GNews + NewsAPI.org (bila key ada). Hasil selalu lolos ambang skor dan langsung ditautkan ke subjeknya. */
 function col_project(array $s, callable $L, ?string $only = null): array {
@@ -134,6 +134,7 @@ function project_run_queue(string $slug, array $s, ?array $win, callable $L): ar
         ['pj_kw', 'Project: kata kunci (media online)', true, true, '', 0, fn() => col_project($s, $L, $slug), 'online', false],
         ['pj_ig', 'Project: hashtag Instagram (Graph API)', true, ig_ready(), 'INSTAGRAM_ACCESS_TOKEN kosong', 0, fn() => col_instagram($s, $L, $slug), 'social', true], // Meta: recent_media hanya 24 jam terakhir
         ['pj_ai', 'Project: media sosial via AI web search (hashtag + kata kunci)', true, ai_has_key(), 'OPENAI_API_KEY/GEMINI_API_KEY kosong', 0, fn() => col_project_social($slug, $win, $L), 'social', false],
+        ['pj_yt', 'Project: YouTube (Data API v3)', true, function_exists('yt_ready') && yt_ready(), 'YOUTUBE_API_KEY kosong', 0, fn() => col_youtube($s, $L, $slug), 'social', false],
         ['pj_scrape', 'Project: Threads, Facebook, TikTok & X via browser (tanpa API, tidak resmi)', true, function_exists('social_crawl_ready') && social_crawl_ready(), 'sesi login Threads/Facebook/TikTok/X belum dipasang atau Python tidak bisa dijalankan (php cron.php social check)', 0, fn() => col_project_scrape($slug, $win, $L), 'social', false],
     ];
 }
@@ -355,11 +356,22 @@ function project_link_exclude(string $slug, int $sourceId, string $by, bool $res
     return ['ok' => true, 'id' => $sourceId, 'restored' => $restore, 'title' => $title];
 }
 
+/** Keluarkan banyak link sekaligus dari project (tombol 🗑 di header kolom Sentimen). Setiap link tercatat di log perubahan seperti hapus satu per satu. Maks. 200 per permintaan.
+ *  Mengembalikan ['ok' => true, 'removed' => [id...], 'skipped' => jumlah yang tidak ditemukan / sudah dihapus]. */
+function project_links_exclude(string $slug, array $ids, string $by): array {
+    $ids = array_values(array_unique(array_filter(array_map('intval', $ids), fn($i) => $i > 0)));
+    if (!$ids) throw new InvalidArgumentException('Pilih minimal satu berita/postingan');
+    if (count($ids) > 200) throw new InvalidArgumentException('Maksimal 200 link per sekali hapus');
+    $removed = []; $skipped = 0;
+    foreach ($ids as $id) { try { project_link_exclude($slug, $id, $by); $removed[] = $id; } catch (InvalidArgumentException $e) { $skipped++; } }
+    return ['ok' => true, 'removed' => $removed, 'skipped' => $skipped];
+}
+
 /** Interaksi postingan, dibaca dari akhir cuplikan. Instagram: "(suka N, komentar M)" ditulis ig_item(). Threads: "(suka N, balasan M)", Facebook/TikTok: "(suka N, komentar M)" — ditulis crawler
  *  Threads/Facebook (pencarian) dan TikTok (statistik halaman video saat crawl komentar); suka atau komentar boleh tidak ada ("(suka N)", "(komentar M)"). Kosong untuk sumber lain / postingan tanpa angka. lk = suka, cm = komentar/balasan. */
 function project_engagement(string $origin, string $snippet): array {
     if ($origin === 'Instagram') return preg_match('/\(suka (\d+), komentar (\d+)\)\s*$/u', $snippet, $m) ? ['lk' => (int)$m[1], 'cm' => (int)$m[2]] : [];
-    $w = in_array($origin, ['Threads', 'X'], true) ? 'balasan' : (in_array($origin, ['Facebook', 'TikTok'], true) ? 'komentar' : '');
+    $w = in_array($origin, ['Threads', 'X'], true) ? 'balasan' : (in_array($origin, ['Facebook', 'TikTok', 'YouTube'], true) ? 'komentar' : '');
     if ($w === '' || !preg_match('/\((?:suka (\d+)(?:, ' . $w . ' (\d+))?|' . $w . ' (\d+))\)\s*$/u', $snippet, $m)) return [];
     $o = [];
     if (($m[1] ?? '') !== '') $o['lk'] = (int)$m[1];

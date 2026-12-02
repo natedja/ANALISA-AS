@@ -3,7 +3,7 @@ declare(strict_types=1);
 define('ROOT', dirname(__DIR__));
 define('DATA', ROOT . '/data');
 date_default_timezone_set('Asia/Jakarta');
-const SOCIAL = ['Facebook', 'Instagram', 'Threads', 'TikTok', 'X']; // nilai kolom sources.origin untuk media sosial
+const SOCIAL = ['Facebook', 'Instagram', 'Threads', 'TikTok', 'X', 'YouTube']; // nilai kolom sources.origin untuk media sosial
 @mkdir(DATA, 0775, true);
 $GLOBALS['DATA'] = require __DIR__ . '/data.php';
 
@@ -35,6 +35,7 @@ function connections(): array {
         ['id'=>'news','label'=>'GNews','note'=>'Pencarian berita Indonesia','vars'=>'GNEWS_API_KEY','ok'=>$n!==''],
         ['id'=>'newsapi','label'=>'NewsAPI.org','note'=>'Headline Indonesia + artikel media Indonesia pilihan','vars'=>'NEWSAPI_KEY','ok'=>env('NEWSAPI_KEY')!==''],
         ['id'=>'serpapi','label'=>'SerpApi (Google Trends)','note'=>'Tren pencarian nasional / per provinsi','vars'=>'SERPAPI_KEY','ok'=>env('SERPAPI_KEY')!==''],
+        ['id'=>'youtube','label'=>'YouTube Data API v3','note'=>'Crawling video + komentar YouTube untuk project (kuota 10.000 unit/hari)','vars'=>'YOUTUBE_API_KEY','ok'=>env('YOUTUBE_API_KEY')!==''],
         ['id'=>'firecrawl','label'=>'Firecrawl','note'=>'Ekstraksi teks artikel (tanpa key: scraper sederhana)','vars'=>'FIRECRAWL_API_KEY','ok'=>env('FIRECRAWL_API_KEY')!==''],
         ['id'=>'telegram','label'=>'Telegram','note'=>'Kirim laporan ke chat/grup','vars'=>'TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID','ok'=>env('TELEGRAM_BOT_TOKEN')!==''&&env('TELEGRAM_CHAT_ID')!==''],
         ['id'=>'webhook','label'=>'Webhook','note'=>'POST JSON laporan (WhatsApp gateway, n8n, dsb.)','vars'=>'REPORT_WEBHOOK_URL','ok'=>env('REPORT_WEBHOOK_URL')!==''],
@@ -49,7 +50,7 @@ const ENV_MANAGED = [
     'AI_PROVIDER'=>['secret'=>false,'group'=>'ai'], 'GEMINI_API_KEY'=>['secret'=>true,'group'=>'ai'], 'OPENAI_API_KEY'=>['secret'=>true,'group'=>'ai'],
     'GEMINI_MODEL_FAST'=>['secret'=>false,'group'=>'ai'], 'GEMINI_MODEL_SUMMARY'=>['secret'=>false,'group'=>'ai'], 'GEMINI_MODEL_SEARCH'=>['secret'=>false,'group'=>'ai'],
     'OPENAI_MODEL_FAST'=>['secret'=>false,'group'=>'ai'], 'OPENAI_MODEL_SUMMARY'=>['secret'=>false,'group'=>'ai'], 'OPENAI_MODEL_SEARCH'=>['secret'=>false,'group'=>'ai'],
-    'GNEWS_API_KEY'=>['secret'=>true,'group'=>'news'], 'NEWSAPI_KEY'=>['secret'=>true,'group'=>'news'], 'SERPAPI_KEY'=>['secret'=>true,'group'=>'news'], 'FIRECRAWL_API_KEY'=>['secret'=>true,'group'=>'news'],
+    'GNEWS_API_KEY'=>['secret'=>true,'group'=>'news'], 'NEWSAPI_KEY'=>['secret'=>true,'group'=>'news'], 'SERPAPI_KEY'=>['secret'=>true,'group'=>'news'], 'FIRECRAWL_API_KEY'=>['secret'=>true,'group'=>'news'], 'YOUTUBE_API_KEY'=>['secret'=>true,'group'=>'news'],
     'TELEGRAM_BOT_TOKEN'=>['secret'=>true,'group'=>'notif'], 'TELEGRAM_CHAT_ID'=>['secret'=>false,'group'=>'notif'], 'REPORT_WEBHOOK_URL'=>['secret'=>true,'group'=>'notif'],
 ];
 /** Tulis/ubah variabel di file .env (komentar & baris lain dipertahankan). Nilai kosong = baris dikosongkan. */

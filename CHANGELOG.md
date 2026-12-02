@@ -4,6 +4,55 @@ Catatan setiap perubahan kode. **Aturan:** setiap update menambah satu entri bar
 
 ---
 
+## 2026-12-02 — YouTube API v3, hapus massal, rangkuman isu, jadwal crawling project & komentar
+
+### Ringkasan
+- **YouTube sebagai sumber crawling (Data API v3):** Run project kini mencari video YouTube dari kata kunci project (opsional daftar kanal di `project.json` → `youtube.channels`). Video masuk sebagai platform "YouTube" (suka + komentar di cuplikan), ikut grafik, kartu platform (kini 7), daftar, dan Top isu. Komentar YouTube bisa di-crawl dari antrian komentar yang sama lewat API (tanpa browser). Kunci diisi di Pengaturan → API key → "YouTube Data API v3 key". Kuota harian dihitung dan dibatasi (`YOUTUBE_DAILY_UNITS`, bawaan 9000 dari 10.000).
+- **Hapus massal berita & postingan:** kotak centang pada tiap baris dan ikon keranjang di samping judul kolom "Sentimen" (administrator). Konfirmasi dulu; link dihapus bisa dipulihkan di ⚙ Kata kunci & hashtag → Link dihapus (sama seperti hapus satu per satu).
+- **Rangkuman isu:** klik isu di Top Isu → panel di atas daftar Berita & postingan berisi *apa yang terjadi*, *dampak*, *rekomendasi penanganan/mitigasi* (AI Gemini/OpenAI, disimpan agar tidak memanggil AI berulang; tombol "Buat ulang rangkuman"), bar total engagement + persen per platform (Instagram, Facebook, Threads, X, TikTok, YouTube) dan persen sentimennya, serta daftar media online dengan jumlah artikel dan sentimen positif/netral/negatif.
+- **Jadwal crawling:** Pengaturan → "Jadwal crawling project & komentar". (1) Jadwal Run project: sampai 3 jam per hari, rentang hari, pilih project. (2) Jadwal crawl komentar dari hasil crawling media sosial: jam, postingan terbit N hari terakhir, maks. postingan per project, jeda crawl ulang, platform, project. Dijalankan oleh satu cron `php cron.php tick` tiap 5 menit; slot tidak dobel, yang terlambat sampai 3 jam dikejar, status & jadwal berikutnya tampil di halaman Pengaturan.
+
+Diuji: `tools/tests/test_features.php` (YouTube dengan HTTP palsu, hapus massal, rangkuman tanpa AI, penjadwal) + semua tes lama lulus; browser otomatis (Chromium) pada data contoh: Top isu → rangkuman, centang + keranjang, panel jadwal.
+
+### Perlu diketahui (jujur)
+- **YouTube belum dicoba dengan API key asli** (tidak ada internet/key di lingkungan uji): jalur panggilan diuji dengan jawaban palsu. Cek dulu lewat tombol *Uji* di Pengaturan.
+- **Kuota YouTube:** satu Run project ≈ 800+ unit (4 kata kunci × 2 halaman × 100). Jadwal project 3×/hari dengan beberapa project bisa menghabiskan 10.000 unit/hari; app berhenti di batas `YOUTUBE_DAILY_UNITS`. Kurangi `YOUTUBE_MAX_TERMS`/`YOUTUBE_SEARCH_PAGES` bila perlu. Video dengan komentar dimatikan dicatat "kosong".
+- **Rangkuman isu** memakai AI: bisa meleset dan hanya berdasar judul/cuplikan; rekomendasi berupa saran analitik, bukan pernyataan resmi. Tanpa API key AI hanya muncul versi sederhana. Rangkuman baru dibuat otomatis tiap isu dibuka pertama kali (1 panggilan AI).
+- **Jadwal membutuhkan cron:** tanpa baris cron `tick` di server, jadwal tidak berjalan (panel menampilkan peringatan "Cron belum berjalan"). Jadwal komentar Instagram/Threads/Facebook/TikTok/X tetap lewat crawler browser, jadi lambat bila postingan banyak.
+- Jadwal lama "Jadwal crawling (WIB) pagi/siang" (crawling umum Overview) tidak berubah; jadwal baru ini khusus project dan komentar.
+- Tabel baru dibuat otomatis (`project_topic_summaries`, `sched_log`); cadangkan `data/` sebelum deploy. Peta provinsi tidak diuji (berkasnya tidak ada di salinan uji).
+
+### File berubah
+| File | Perubahan |
+|---|---|
+| `public/index.html` | YouTube (platform ke-7, pilihan, API key), centang + keranjang hapus massal, panel Rangkuman Isu + bar engagement/sentimen, panel jadwal di Pengaturan |
+| `public/api.php` | Rute `topic`, `schedule`, hapus massal (`exclude {ids}`), uji koneksi YouTube, bersihkan nilai jadwal |
+| `src/projects.php` | Platform YouTube, langkah antrian `pj_yt`, `project_links_exclude` |
+| `src/comments.php` | Crawl komentar YouTube via API, status "empty" bila komentar dimatikan |
+| `src/config.php` | Platform sosial & koneksi YouTube, `YOUTUBE_API_KEY` bisa diatur dari Pengaturan |
+| `src/ai.php` | Pengenalan tautan YouTube |
+| `src/db.php` | Setelan baru `project_schedule`, `comment_schedule` |
+| `cron.php` | Perintah `tick` |
+| `tools/tests/test_project_comments.php` | Teks pesan disesuaikan (YouTube) |
+| `.env.example`, `README.md`, `CHANGELOG.md` | Variabel YouTube, catatan fitur, entri ini |
+
+### File ditambah
+| File | Isi |
+|---|---|
+| `src/youtube.php` | Klien YouTube Data API v3: pencarian, kanal, statistik, komentar, kuota |
+| `src/topics.php` | Rangkuman isu (AI + cadangan sederhana, cache) |
+| `src/scheduler.php` | Penjadwal project & komentar (`tick`, slot, status) |
+| `tools/tests/test_features.php` | Tes fitur-fitur di atas |
+
+### Langkah deploy
+1. Cadangkan folder `data/`, lalu unggah/timpa file di atas.
+2. Aktifkan **YouTube Data API v3** di Google Cloud, buat API key, isi di Pengaturan → API key (atau `YOUTUBE_API_KEY` di `.env`); tekan *Uji*.
+3. Pasang cron (crontab -e): `*/5 * * * * php8.3 /path/ke/cron.php tick >> /path/ke/data/cron.log 2>&1`
+4. Pengaturan → "Jadwal crawling project & komentar": isi jam, centang project, Simpan jadwal.
+5. (Opsional) `php tools/tests/test_features.php .`
+
+---
+
 ## 2026-11-27 (5) — Pilihan warna, tampilan kedua "Sidebar Neon", izin kata kunci per user, grafik pas layar HP/tablet, logo & favicon
 
 ### Ringkasan

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/../src/config.php';
-foreach (['db','http','collectors','ai','pipeline','reports','demo','ing','projects','comments','social_crawl'] as $f) require __DIR__ . "/../src/$f.php";
+foreach (['db','http','collectors','ai','pipeline','reports','demo','ing','projects','comments','topics','scheduler','social_crawl'] as $f) require __DIR__ . "/../src/$f.php";
 
 /** Kirim JSON; dikompres gzip bila peramban mendukung (data project bisa ratusan KB). */
 function json_send(string $j): void {
@@ -93,7 +93,7 @@ if ($r === 'vnc/auth' || $r === 'vnc/status') { // layar VNC TikTok: HANYA admin
     http_response_code(204); exit;
 }
 if (!is_admin()) { // peran user: hanya boleh memakai aplikasi + memilih sumber aktif. Semua selain itu ditolak SERVER (bukan hanya disembunyikan di layar).
-    $deny = preg_match('~^(users(/|$)|keys$|ui$|demo(/|$)|connections/)~', $r)
+    $deny = preg_match('~^(users(/|$)|keys$|ui$|demo(/|$)|connections/|schedule$)~', $r)
         || preg_match('~^projects/[a-z0-9-]+/(retag|exclude)$~', $r) // exclude = hapus/pulihkan link tidak relevan
         || (preg_match('~^projects/[a-z0-9-]+/terms$~', $r) && !can_manage_terms()) // kelola kata kunci & hashtag project: administrator atau user berizin
         || preg_match('~^projects/requests/\d+/(approve|reject)$~', $r)
@@ -213,7 +213,7 @@ try {
     if (preg_match('~^projects/requests/(\d+)/(approve|reject)$~', $r, $mm) && $m === 'POST') {
         try { project_request_decide((int)$mm[1], $mm[2] === 'approve', current_user()['username']); out(['ok' => true]); } catch (RuntimeException $e) { fail($e->getMessage(), 422); }
     }
-    if (preg_match('~^projects/([a-z0-9-]+)(?:/(retag|run|terms|exclude|comments))?$~', $r, $mm)) {
+    if (preg_match('~^projects/([a-z0-9-]+)(?:/(retag|run|terms|exclude|comments|topic))?$~', $r, $mm)) {
         if (!isset(projects()[$mm[1]])) fail('Project tidak ditemukan', 404);
         if (($mm[2] ?? '') === 'comments') { // komentar Instagram project: GET = komentar + status antrian; POST {ids:[id sumber]} = crawl komentar postingan terpilih; POST {resume:true} = lanjutkan antrian
             if ($m === 'GET') out(project_comments($mm[1], (int)($_GET['hours'] ?? 720)));
@@ -228,10 +228,17 @@ try {
             respond_then($res + ['started' => comments_can_spawn(), 'note' => comments_can_spawn() ? '' : 'Antrian dikerjakan cron (php cron.php comments)']);
             comments_work(); exit; // di belakang layar; bila pekerja lain sedang berjalan, postingan baru ikut dikerjakan pekerja itu
         }
+        if (($mm[2] ?? '') === 'topic') { // rangkuman isu (Top Isu): POST {topic, ids:[id sumber pada isu itu], force?} = apa yang terjadi, dampak, rekomendasi mitigasi (AI, di-cache per kumpulan sumber)
+            if ($m !== 'POST') fail('Metode tidak didukung', 405);
+            set_time_limit(180);
+            try { out(['ok' => true] + project_topic_summary($mm[1], (string)($body['topic'] ?? ''), (array)($body['ids'] ?? []), !empty($body['force']))); }
+            catch (InvalidArgumentException $e) { fail($e->getMessage(), 422); }
+        }
         if (($mm[2] ?? '') === 'exclude') { // hapus link tidak relevan dari project (khusus administrator): POST {id} = hapus, POST {id, restore:true} = pulihkan
             if (!is_admin()) fail('Hanya administrator yang boleh melakukan ini', 403);
             if ($m !== 'POST') fail('Metode tidak didukung', 405);
-            try { out(project_link_exclude($mm[1], (int)($body['id'] ?? 0), (string)current_user()['username'], !empty($body['restore']))); }
+            try { if (isset($body['ids']) && is_array($body['ids']) && empty($body['restore'])) out(project_links_exclude($mm[1], $body['ids'], (string)current_user()['username'])); // hapus banyak sekaligus
+                  out(project_link_exclude($mm[1], (int)($body['id'] ?? 0), (string)current_user()['username'], !empty($body['restore']))); }
             catch (InvalidArgumentException $e) { fail($e->getMessage(), 422); }
         }
         if (($mm[2] ?? '') === 'terms') { // kelola kata kunci & hashtag project (khusus administrator): GET = daftar + log perubahan, POST {action:add|remove, subject, type:keyword|hashtag, value}
@@ -284,7 +291,11 @@ try {
         }
     }
     if ($r === 'runs') out(q('SELECT * FROM runs ORDER BY id DESC LIMIT 10'));
-    if ($r === 'settings' && $m === 'PUT') out(save_settings($body));
+    if ($r === 'schedule' && $m === 'GET') out(sched_status());
+    if ($r === 'settings' && $m === 'PUT') {
+        foreach (['project_schedule', 'comment_schedule'] as $k) if (array_key_exists($k, $body)) $body[$k] = sched_clean($k, $body[$k]);
+        out(save_settings($body));
+    }
     if ($r === 'keys' && $m === 'GET') out(['keys'=>env_status(), 'protected'=>env('ADMIN_PASSWORD') !== '']);
     if ($r === 'keys' && $m === 'PUT') {
         $local = in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true);
@@ -311,6 +322,7 @@ try {
             'telegram' => http('GET', 'https://api.telegram.org/bot' . env('TELEGRAM_BOT_TOKEN') . '/getMe'),
             'ingstudio' => ing_ping(),
             'instagram' => ig_ping(),
+            'youtube' => yt_ping(),
             'rss' => null, default => [200, '', ''],
         };
         if ($cid === 'rss') { $f = check_feeds(); $n = count(array_filter($f, fn($x) => $x['ok'])); out(['ok'=>$n > 0, 'detail'=>"$n/" . count($f) . ' feed aktif', 'feeds'=>$f]); }
