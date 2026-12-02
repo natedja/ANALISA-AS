@@ -6,8 +6,8 @@
  *  Pekerja dijalankan langsung setelah permintaan web (bila proc_open tersedia) dan/atau lewat cron: php cron.php comments.
  *  Komentar melekat pada sumber (postingan), jadi otomatis terlihat di semua project yang memuat postingan itu. */
 require_once __DIR__ . '/youtube.php'; // YouTube: komentar lewat Data API v3 (tanpa browser)
-const COMMENTS_MAX_PER_REQUEST = 20;  // maks. postingan per sekali pilih
-const COMMENTS_MAX_QUEUE = 100;       // maks. postingan menunggu di antrian (semua project)
+const COMMENTS_MAX_PER_REQUEST = 500; // maks. postingan per sekali kirim (dashboard mengirim berkelompok)
+const COMMENTS_MAX_QUEUE = 3000;      // maks. postingan menunggu di antrian (semua project)
 const COMMENTS_BATCH = 10;            // postingan per satu kali menjalankan browser
 const COMMENTS_MAX_ATTEMPTS = 2;      // percobaan per postingan bila pekerja mati di tengah jalan
 

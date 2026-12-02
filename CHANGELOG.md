@@ -11,6 +11,7 @@ Catatan setiap perubahan kode. **Aturan:** setiap update menambah satu entri bar
 - **Hapus massal berita & postingan:** kotak centang pada tiap baris dan ikon keranjang di samping judul kolom "Sentimen" (administrator). Konfirmasi dulu; link dihapus bisa dipulihkan di ⚙ Kata kunci & hashtag → Link dihapus (sama seperti hapus satu per satu).
 - **Rangkuman isu:** klik isu di Top Isu → panel di atas daftar Berita & postingan berisi *apa yang terjadi*, *dampak*, *rekomendasi penanganan/mitigasi* (AI Gemini/OpenAI, disimpan agar tidak memanggil AI berulang; tombol "Buat ulang rangkuman"), bar total engagement + persen per platform (Instagram, Facebook, Threads, X, TikTok, YouTube) dan persen sentimennya, serta daftar media online dengan jumlah artikel dan sentimen positif/netral/negatif.
 - **Jadwal crawling:** Pengaturan → "Jadwal crawling project & komentar". (1) Jadwal Run project: sampai 3 jam per hari, rentang hari, pilih project. (2) Jadwal crawl komentar dari hasil crawling media sosial: jam, postingan terbit N hari terakhir, maks. postingan per project, jeda crawl ulang, platform, project. Dijalankan oleh satu cron `php cron.php tick` tiap 5 menit; slot tidak dobel, yang terlambat sampai 3 jam dikejar, status & jadwal berikutnya tampil di halaman Pengaturan.
+- **Revisi (sore hari):** batas 20 postingan untuk crawl komentar dihapus: bisa centang semua (tombol "Pilih semua di daftar" memilih semua halaman) dan diantrikan sekaligus (batas teknis 500 per kiriman, antrian maks. 3000). Kotak centang kini **satu saja**: dipakai untuk **Crawl komentar** (hanya postingan media sosial yang tercentang yang diproses) atau **Hapus** (ikon keranjang di header "Sentimen" atau tombol Hapus di bilah pilihan, khusus admin).
 
 Diuji: `tools/tests/test_features.php` (YouTube dengan HTTP palsu, hapus massal, rangkuman tanpa AI, penjadwal) + semua tes lama lulus; browser otomatis (Chromium) pada data contoh: Top isu → rangkuman, centang + keranjang, panel jadwal.
 
@@ -28,7 +29,7 @@ Diuji: `tools/tests/test_features.php` (YouTube dengan HTTP palsu, hapus massal,
 | `public/index.html` | YouTube (platform ke-7, pilihan, API key), centang + keranjang hapus massal, panel Rangkuman Isu + bar engagement/sentimen, panel jadwal di Pengaturan |
 | `public/api.php` | Rute `topic`, `schedule`, hapus massal (`exclude {ids}`), uji koneksi YouTube, bersihkan nilai jadwal |
 | `src/projects.php` | Platform YouTube, langkah antrian `pj_yt`, `project_links_exclude` |
-| `src/comments.php` | Crawl komentar YouTube via API, status "empty" bila komentar dimatikan |
+| `src/comments.php` | Crawl komentar YouTube via API, status "empty" bila komentar dimatikan; batas per kiriman 500 dan antrian 3000 (sebelumnya 20 dan 100) |
 | `src/config.php` | Platform sosial & koneksi YouTube, `YOUTUBE_API_KEY` bisa diatur dari Pengaturan |
 | `src/ai.php` | Pengenalan tautan YouTube |
 | `src/db.php` | Setelan baru `project_schedule`, `comment_schedule` |
