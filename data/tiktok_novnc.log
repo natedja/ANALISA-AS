@@ -1,0 +1,260 @@
+WebSocket server settings:
+  - Listen on 127.0.0.1:6099
+  - Web server. Web root: /usr/share/novnc
+  - No SSL/TLS support (no cert file)
+  - proxying from 127.0.0.1:6099 to 127.0.0.1:5999
+127.0.0.1 - - [26/Nov/2026 07:42:36] 127.0.0.1: Plain non-SSL (ws://) WebSocket connection
+127.0.0.1 - - [26/Nov/2026 07:42:36] 127.0.0.1: Path: '/websockify'
+127.0.0.1 - - [26/Nov/2026 07:42:36] connecting to: 127.0.0.1:5999
+127.0.0.1 - - [26/Nov/2026 07:58:54] 127.0.0.1: Plain non-SSL (ws://) WebSocket connection
+127.0.0.1 - - [26/Nov/2026 07:58:54] 127.0.0.1: Path: '/websockify'
+127.0.0.1 - - [26/Nov/2026 07:58:54] connecting to: 127.0.0.1:5999
+Process Process-12:
+In exit
+Terminating child 3961790
+Traceback (most recent call last):
+  File "/usr/lib/python3.10/multiprocessing/process.py", line 314, in _bootstrap
+    self.run()
+  File "/usr/lib/python3.10/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+  File "/usr/lib/python3/dist-packages/websockify/websockifyserver.py", line 662, in top_new_client
+    client = self.do_handshake(startsock, address)
+  File "/usr/lib/python3/dist-packages/websockify/websockifyserver.py", line 590, in do_handshake
+    self.RequestHandlerClass(retsock, address, self)
+  File "/usr/lib/python3/dist-packages/websockify/websockifyserver.py", line 87, in __init__
+    super().__init__(req, addr, server)
+  File "/usr/lib/python3.10/http/server.py", line 668, in __init__
+    super().__init__(*args, **kwargs)
+  File "/usr/lib/python3.10/socketserver.py", line 747, in __init__
+    self.handle()
+  File "/usr/lib/python3/dist-packages/websockify/websockifyserver.py", line 297, in handle
+    super().handle()
+  File "/usr/lib/python3.10/http/server.py", line 433, in handle
+    self.handle_one_request()
+  File "/usr/lib/python3/dist-packages/websockify/websocketserver.py", line 40, in handle_one_request
+    super().handle_one_request()
+  File "/usr/lib/python3.10/http/server.py", line 421, in handle_one_request
+    method()
+  File "/usr/lib/python3/dist-packages/websockify/websocketserver.py", line 50, in _websocket_do_GET
+    self.handle_upgrade()
+  File "/usr/lib/python3/dist-packages/websockify/websockifyserver.py", line 203, in handle_upgrade
+    super().handle_upgrade()
+  File "/usr/lib/python3/dist-packages/websockify/websocketserver.py", line 77, in handle_upgrade
+    self.handle_websocket()
+  File "/usr/lib/python3/dist-packages/websockify/websockifyserver.py", line 241, in handle_websocket
+    self.new_websocket_client()
+  File "/usr/lib/python3/dist-packages/websockify/websocketproxy.py", line 123, in new_websocket_client
+    self.do_proxy(tsock)
+  File "/usr/lib/python3/dist-packages/websockify/websocketproxy.py", line 198, in do_proxy
+    ins, outs, excepts = select.select(rlist, wlist, [], 1)
+  File "/usr/lib/python3/dist-packages/websockify/websockifyserver.py", line 654, in do_SIGTERM
+    self.terminate()
+  File "/usr/lib/python3/dist-packages/websockify/websockifyserver.py", line 627, in terminate
+    raise self.Terminate()
+websockify.websockifyserver.WebSockifyServer.Terminate
+WebSocket server settings:
+  - Listen on 127.0.0.1:6099
+  - Web server. Web root: /usr/share/novnc
+  - No SSL/TLS support (no cert file)
+  - proxying from 127.0.0.1:6099 to 127.0.0.1:5999
+In exit
+WebSocket server settings:
+  - Listen on 127.0.0.1:6099
+  - Web server. Web root: /usr/share/novnc
+  - No SSL/TLS support (no cert file)
+  - proxying from 127.0.0.1:6099 to 127.0.0.1:5999
+127.0.0.1 - - [26/Nov/2026 09:32:22] 127.0.0.1: Plain non-SSL (ws://) WebSocket connection
+127.0.0.1 - - [26/Nov/2026 09:32:22] 127.0.0.1: Path: '/websockify'
+127.0.0.1 - - [26/Nov/2026 09:32:22] connecting to: 127.0.0.1:5999
+127.0.0.1 - - [26/Nov/2026 09:32:39] 127.0.0.1: Plain non-SSL (ws://) WebSocket connection
+127.0.0.1 - - [26/Nov/2026 09:32:39] 127.0.0.1: Path: '/websockify'
+127.0.0.1 - - [26/Nov/2026 09:32:39] connecting to: 127.0.0.1:5999
+127.0.0.1 - - [26/Nov/2026 09:36:28] 127.0.0.1: Plain non-SSL (ws://) WebSocket connection
+127.0.0.1 - - [26/Nov/2026 09:36:28] 127.0.0.1: Path: '/websockify'
+127.0.0.1 - - [26/Nov/2026 09:36:28] connecting to: 127.0.0.1:5999
+127.0.0.1 - - [26/Nov/2026 10:53:35] 127.0.0.1: Plain non-SSL (ws://) WebSocket connection
+127.0.0.1 - - [26/Nov/2026 10:53:35] 127.0.0.1: Path: '/websockify'
+127.0.0.1 - - [26/Nov/2026 10:53:35] connecting to: 127.0.0.1:5999
+Process Process-124:
+In exit
+Terminating child 4027322
+Traceback (most recent call last):
+  File "/usr/lib/python3.10/multiprocessing/process.py", line 314, in _bootstrap
+    self.run()
+  File "/usr/lib/python3.10/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+  File "/usr/lib/python3/dist-packages/websockify/websockifyserver.py", line 662, in top_new_client
+    client = self.do_handshake(startsock, address)
+  File "/usr/lib/python3/dist-packages/websockify/websockifyserver.py", line 590, in do_handshake
+    self.RequestHandlerClass(retsock, address, self)
+  File "/usr/lib/python3/dist-packages/websockify/websockifyserver.py", line 87, in __init__
+    super().__init__(req, addr, server)
+  File "/usr/lib/python3.10/http/server.py", line 668, in __init__
+    super().__init__(*args, **kwargs)
+  File "/usr/lib/python3.10/socketserver.py", line 747, in __init__
+    self.handle()
+  File "/usr/lib/python3/dist-packages/websockify/websockifyserver.py", line 297, in handle
+    super().handle()
+  File "/usr/lib/python3.10/http/server.py", line 433, in handle
+    self.handle_one_request()
+  File "/usr/lib/python3/dist-packages/websockify/websocketserver.py", line 40, in handle_one_request
+    super().handle_one_request()
+  File "/usr/lib/python3.10/http/server.py", line 421, in handle_one_request
+    method()
+  File "/usr/lib/python3/dist-packages/websockify/websocketserver.py", line 50, in _websocket_do_GET
+    self.handle_upgrade()
+  File "/usr/lib/python3/dist-packages/websockify/websockifyserver.py", line 203, in handle_upgrade
+    super().handle_upgrade()
+  File "/usr/lib/python3/dist-packages/websockify/websocketserver.py", line 77, in handle_upgrade
+    self.handle_websocket()
+  File "/usr/lib/python3/dist-packages/websockify/websockifyserver.py", line 241, in handle_websocket
+    self.new_websocket_client()
+  File "/usr/lib/python3/dist-packages/websockify/websocketproxy.py", line 123, in new_websocket_client
+    self.do_proxy(tsock)
+  File "/usr/lib/python3/dist-packages/websockify/websocketproxy.py", line 198, in do_proxy
+    ins, outs, excepts = select.select(rlist, wlist, [], 1)
+  File "/usr/lib/python3/dist-packages/websockify/websockifyserver.py", line 654, in do_SIGTERM
+    self.terminate()
+  File "/usr/lib/python3/dist-packages/websockify/websockifyserver.py", line 627, in terminate
+    raise self.Terminate()
+websockify.websockifyserver.WebSockifyServer.Terminate
+WebSocket server settings:
+  - Listen on 127.0.0.1:6099
+  - Web server. Web root: /usr/share/novnc
+  - No SSL/TLS support (no cert file)
+  - proxying from 127.0.0.1:6099 to 127.0.0.1:5999
+127.0.0.1 - - [26/Nov/2026 11:37:40] 127.0.0.1: Plain non-SSL (ws://) WebSocket connection
+127.0.0.1 - - [26/Nov/2026 11:37:40] 127.0.0.1: Path: '/websockify'
+127.0.0.1 - - [26/Nov/2026 11:37:40] connecting to: 127.0.0.1:5999
+127.0.0.1 - - [27/Nov/2026 04:10:55] 127.0.0.1: Plain non-SSL (ws://) WebSocket connection
+127.0.0.1 - - [27/Nov/2026 04:10:55] 127.0.0.1: Path: '/websockify'
+127.0.0.1 - - [27/Nov/2026 04:10:55] connecting to: 127.0.0.1:5999
+127.0.0.1 - - [27/Nov/2026 04:13:41] 127.0.0.1: Plain non-SSL (ws://) WebSocket connection
+127.0.0.1 - - [27/Nov/2026 04:13:41] 127.0.0.1: Path: '/websockify'
+127.0.0.1 - - [27/Nov/2026 04:13:41] connecting to: 127.0.0.1:5999
+127.0.0.1 - - [27/Nov/2026 04:15:59] 127.0.0.1: Plain non-SSL (ws://) WebSocket connection
+127.0.0.1 - - [27/Nov/2026 04:15:59] 127.0.0.1: Path: '/websockify'
+127.0.0.1 - - [27/Nov/2026 04:15:59] connecting to: 127.0.0.1:5999
+127.0.0.1 - - [27/Nov/2026 04:16:29] 127.0.0.1: Plain non-SSL (ws://) WebSocket connection
+127.0.0.1 - - [27/Nov/2026 04:16:29] 127.0.0.1: Path: '/websockify'
+127.0.0.1 - - [27/Nov/2026 04:16:29] connecting to: 127.0.0.1:5999
+In exit
+WebSocket server settings:
+  - Listen on 127.0.0.1:6099
+  - Web server. Web root: /usr/share/novnc
+  - No SSL/TLS support (no cert file)
+  - proxying from 127.0.0.1:6099 to 127.0.0.1:5999
+In exit
+WebSocket server settings:
+  - Listen on 127.0.0.1:6099
+  - Web server. Web root: /usr/share/novnc
+  - No SSL/TLS support (no cert file)
+  - proxying from 127.0.0.1:6099 to 127.0.0.1:5999
+In exit
+WebSocket server settings:
+  - Listen on 127.0.0.1:6099
+  - Web server. Web root: /usr/share/novnc
+  - No SSL/TLS support (no cert file)
+  - proxying from 127.0.0.1:6099 to 127.0.0.1:5999
+In exit
+WebSocket server settings:
+  - Listen on 127.0.0.1:6099
+  - Web server. Web root: /usr/share/novnc
+  - No SSL/TLS support (no cert file)
+  - proxying from 127.0.0.1:6099 to 127.0.0.1:5999
+127.0.0.1 - - [27/Nov/2026 04:42:04] 127.0.0.1: Plain non-SSL (ws://) WebSocket connection
+127.0.0.1 - - [27/Nov/2026 04:42:04] 127.0.0.1: Path: '/websockify'
+127.0.0.1 - - [27/Nov/2026 04:42:04] connecting to: 127.0.0.1:5999
+127.0.0.1 - - [27/Nov/2026 04:42:15] 127.0.0.1: Plain non-SSL (ws://) WebSocket connection
+127.0.0.1 - - [27/Nov/2026 04:42:15] 127.0.0.1: Path: '/websockify'
+127.0.0.1 - - [27/Nov/2026 04:42:15] connecting to: 127.0.0.1:5999
+127.0.0.1 - - [27/Nov/2026 04:43:44] 127.0.0.1: Plain non-SSL (ws://) WebSocket connection
+127.0.0.1 - - [27/Nov/2026 04:43:44] 127.0.0.1: Path: '/websockify'
+127.0.0.1 - - [27/Nov/2026 04:43:44] connecting to: 127.0.0.1:5999
+In exit
+WebSocket server settings:
+  - Listen on 127.0.0.1:6099
+  - Web server. Web root: /usr/share/novnc
+  - No SSL/TLS support (no cert file)
+  - proxying from 127.0.0.1:6099 to 127.0.0.1:5999
+127.0.0.1 - - [27/Nov/2026 04:49:23] 127.0.0.1: Plain non-SSL (ws://) WebSocket connection
+127.0.0.1 - - [27/Nov/2026 04:49:23] 127.0.0.1: Path: '/websockify'
+127.0.0.1 - - [27/Nov/2026 04:49:23] connecting to: 127.0.0.1:5999
+127.0.0.1 - - [27/Nov/2026 04:53:33] 127.0.0.1: Plain non-SSL (ws://) WebSocket connection
+127.0.0.1 - - [27/Nov/2026 04:53:33] 127.0.0.1: Path: '/websockify'
+127.0.0.1 - - [27/Nov/2026 04:53:33] connecting to: 127.0.0.1:5999
+127.0.0.1 - - [27/Nov/2026 05:03:50] 127.0.0.1: Plain non-SSL (ws://) WebSocket connection
+127.0.0.1 - - [27/Nov/2026 05:03:50] 127.0.0.1: Path: '/websockify'
+127.0.0.1 - - [27/Nov/2026 05:03:50] connecting to: 127.0.0.1:5999
+127.0.0.1 - - [27/Nov/2026 05:47:02] 127.0.0.1: Plain non-SSL (ws://) WebSocket connection
+127.0.0.1 - - [27/Nov/2026 05:47:02] 127.0.0.1: Path: '/websockify'
+127.0.0.1 - - [27/Nov/2026 05:47:02] connecting to: 127.0.0.1:5999
+127.0.0.1 - - [27/Nov/2026 05:49:57] 127.0.0.1: Plain non-SSL (ws://) WebSocket connection
+127.0.0.1 - - [27/Nov/2026 05:49:57] 127.0.0.1: Path: '/websockify'
+127.0.0.1 - - [27/Nov/2026 05:49:57] connecting to: 127.0.0.1:5999
+127.0.0.1 - - [27/Nov/2026 05:52:13] 127.0.0.1: Plain non-SSL (ws://) WebSocket connection
+127.0.0.1 - - [27/Nov/2026 05:52:13] 127.0.0.1: Path: '/websockify'
+127.0.0.1 - - [27/Nov/2026 05:52:13] connecting to: 127.0.0.1:5999
+In exit
+WebSocket server settings:
+  - Listen on 127.0.0.1:6099
+  - Web server. Web root: /usr/share/novnc
+  - No SSL/TLS support (no cert file)
+  - proxying from 127.0.0.1:6099 to 127.0.0.1:5999
+In exit
+WebSocket server settings:
+  - Listen on 127.0.0.1:6099
+  - Web server. Web root: /usr/share/novnc
+  - No SSL/TLS support (no cert file)
+  - proxying from 127.0.0.1:6099 to 127.0.0.1:5999
+In exit
+WebSocket server settings:
+  - Listen on 127.0.0.1:6099
+  - Web server. Web root: /usr/share/novnc
+  - No SSL/TLS support (no cert file)
+  - proxying from 127.0.0.1:6099 to 127.0.0.1:5999
+In exit
+WebSocket server settings:
+  - Listen on 127.0.0.1:6099
+  - Web server. Web root: /usr/share/novnc
+  - No SSL/TLS support (no cert file)
+  - proxying from 127.0.0.1:6099 to 127.0.0.1:5999
+127.0.0.1 - - [30/Nov/2026 02:47:54] 127.0.0.1: Plain non-SSL (ws://) WebSocket connection
+127.0.0.1 - - [30/Nov/2026 02:47:54] 127.0.0.1: Path: '/websockify'
+127.0.0.1 - - [30/Nov/2026 02:47:54] connecting to: 127.0.0.1:5999
+127.0.0.1 - - [30/Nov/2026 02:48:15] 127.0.0.1: Plain non-SSL (ws://) WebSocket connection
+127.0.0.1 - - [30/Nov/2026 02:48:15] 127.0.0.1: Path: '/websockify'
+127.0.0.1 - - [30/Nov/2026 02:48:15] connecting to: 127.0.0.1:5999
+127.0.0.1 - - [30/Nov/2026 04:10:41] 127.0.0.1: Plain non-SSL (ws://) WebSocket connection
+127.0.0.1 - - [30/Nov/2026 04:10:41] 127.0.0.1: Path: '/websockify'
+127.0.0.1 - - [30/Nov/2026 04:10:41] connecting to: 127.0.0.1:5999
+127.0.0.1 - - [30/Nov/2026 04:12:37] 127.0.0.1: Plain non-SSL (ws://) WebSocket connection
+127.0.0.1 - - [30/Nov/2026 04:12:37] 127.0.0.1: Path: '/websockify'
+127.0.0.1 - - [30/Nov/2026 04:12:37] connecting to: 127.0.0.1:5999
+127.0.0.1 - - [30/Nov/2026 04:13:21] 127.0.0.1: Plain non-SSL (ws://) WebSocket connection
+127.0.0.1 - - [30/Nov/2026 04:13:21] 127.0.0.1: Path: '/websockify'
+127.0.0.1 - - [30/Nov/2026 04:13:21] connecting to: 127.0.0.1:5999
+127.0.0.1 - - [30/Nov/2026 04:19:38] 127.0.0.1: Plain non-SSL (ws://) WebSocket connection
+127.0.0.1 - - [30/Nov/2026 04:19:38] 127.0.0.1: Path: '/websockify'
+127.0.0.1 - - [30/Nov/2026 04:19:38] connecting to: 127.0.0.1:5999
+127.0.0.1 - - [30/Nov/2026 04:33:34] 127.0.0.1: Plain non-SSL (ws://) WebSocket connection
+127.0.0.1 - - [30/Nov/2026 04:33:34] 127.0.0.1: Path: '/websockify'
+127.0.0.1 - - [30/Nov/2026 04:33:34] connecting to: 127.0.0.1:5999
+127.0.0.1 - - [30/Nov/2026 04:36:20] 127.0.0.1: Plain non-SSL (ws://) WebSocket connection
+127.0.0.1 - - [30/Nov/2026 04:36:20] 127.0.0.1: Path: '/websockify'
+127.0.0.1 - - [30/Nov/2026 04:36:20] connecting to: 127.0.0.1:5999
+127.0.0.1 - - [30/Nov/2026 04:38:44] 127.0.0.1: Plain non-SSL (ws://) WebSocket connection
+127.0.0.1 - - [30/Nov/2026 04:38:44] 127.0.0.1: Path: '/websockify'
+127.0.0.1 - - [30/Nov/2026 04:38:44] connecting to: 127.0.0.1:5999
+In exit
+WebSocket server settings:
+  - Listen on 127.0.0.1:6099
+  - Web server. Web root: /usr/share/novnc
+  - No SSL/TLS support (no cert file)
+  - proxying from 127.0.0.1:6099 to 127.0.0.1:5999
+127.0.0.1 - - [02/Dec/2026 02:24:47] 127.0.0.1: Plain non-SSL (ws://) WebSocket connection
+127.0.0.1 - - [02/Dec/2026 02:24:47] 127.0.0.1: Path: '/websockify'
+127.0.0.1 - - [02/Dec/2026 02:24:47] connecting to: 127.0.0.1:5999
+127.0.0.1 - - [02/Dec/2026 02:45:20] 127.0.0.1: Plain non-SSL (ws://) WebSocket connection
+127.0.0.1 - - [02/Dec/2026 02:45:20] 127.0.0.1: Path: '/websockify'
+127.0.0.1 - - [02/Dec/2026 02:45:20] connecting to: 127.0.0.1:5999

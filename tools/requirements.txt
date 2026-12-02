@@ -1,0 +1,4 @@
+httpx>=0.27
+python-dotenv>=1.0
+pydoll-python>=3.0,<4; sys_platform == "linux" and python_version >= "3.10"   # crawler TikTok (tools/tiktok_pydoll.py)
+playwright>=1.40   # crawler komentar Instagram (tools/instagram_comments.py); setelah pip install: python3 -m playwright install chromium

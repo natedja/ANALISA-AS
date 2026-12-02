@@ -1,0 +1,42 @@
+{
+    "slug": "pertamina",
+    "name": "Pertamina",
+    "title": "Pertamina",
+    "subtitle": "Pemantauan sentimen secara real-time",
+    "subjects": {
+        "A": {
+            "label": "Pertamina",
+            "keywords": [
+                "pertamina",
+                "#pertamina",
+                "bbm",
+                "#bbm",
+                "SPBU",
+                "Subsidi",
+                "LPG",
+                "Harga BBM"
+            ],
+            "search": [
+                "pertamina",
+                "#pertamina",
+                "bbm",
+                "#bbm",
+                "SPBU",
+                "Subsidi",
+                "LPG",
+                "Harga BBM"
+            ],
+            "exclude": [],
+            "instagram": {
+                "hashtags": [
+                    "pertamina",
+                    "bbm",
+                    "spbu",
+                    "subsidi",
+                    "lpg",
+                    "hargabbm"
+                ]
+            }
+        }
+    }
+}

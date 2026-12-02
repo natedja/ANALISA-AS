@@ -1,0 +1,261 @@
+{
+  "cookies": [
+    {
+      "name": "guest_id_marketing",
+      "value": "v1%3A179498833192997054",
+      "domain": ".x.com",
+      "path": "/",
+      "expires": 1829548444.812948,
+      "httpOnly": false,
+      "secure": true,
+      "sameSite": "None"
+    },
+    {
+      "name": "guest_id_ads",
+      "value": "v1%3A179498833192997054",
+      "domain": ".x.com",
+      "path": "/",
+      "expires": 1829548444.812744,
+      "httpOnly": false,
+      "secure": true,
+      "sameSite": "None"
+    },
+    {
+      "name": "gt",
+      "value": "2122961051058847969",
+      "domain": ".x.com",
+      "path": "/",
+      "expires": 1794997333.394825,
+      "httpOnly": false,
+      "secure": true,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "guest_id",
+      "value": "v1%3A179498833192997054",
+      "domain": ".x.com",
+      "path": "/",
+      "expires": 1829548333.394922,
+      "httpOnly": false,
+      "secure": true,
+      "sameSite": "None"
+    },
+    {
+      "name": "__cuid",
+      "value": "0d110f97-3247-42e2-b45f-977b07e11045",
+      "domain": "x.com",
+      "path": "/",
+      "expires": 1829548445,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "__cuid",
+      "value": "0d110f97-3247-42e2-b45f-977b07e11045",
+      "domain": ".x.com",
+      "path": "/",
+      "expires": 1829548445,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "g_state",
+      "value": "{\"i_l\":0,\"i_ll\":1794988336836,\"i_b\":\"56Hb7OIg/1BxstCtEiu0/rSuiWtqKs3Yem2i/AfS3TE\",\"i_e\":{\"enable_itp_optimization\":24},\"i_et\":1794988336836}",
+      "domain": "x.com",
+      "path": "/",
+      "expires": 1810540336,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "NID",
+      "value": "CuQBCAESlgEBM9Agl-LeimsX1EB5lKjBUrU5qPevFzwBGn_hrgGNWUyC16RpMaCCT03RL8ruVMXbKKAAWQPAzspeJhraBPZUATVqnxlEYkxBQ6DwjzoBS1hgletE_h98q1s4dWsJTA4OVldf9KjzOn90Pd7Bv2L0RoIHqS87YxgVLargp-lOutEszZpfzchIjv6j_bE_9eTPiakW53koATJFAXBKQs9KRBiKhKzo1YtLP9PmxY85HCnUbj3TxojsZlBCOvwE5-h9qJcLIxOexFBv-06wljqF_PWnR_MmZNG6h9S6IO4O",
+      "domain": ".google.com",
+      "path": "/",
+      "expires": 1810799545.195972,
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "None"
+    },
+    {
+      "name": "twid",
+      "value": "u%3D2122928832034553856",
+      "domain": ".x.com",
+      "path": "/",
+      "expires": 1826524445.095959,
+      "httpOnly": false,
+      "secure": true,
+      "sameSite": "None"
+    },
+    {
+      "name": "auth_token",
+      "value": "fec5f51005c8a639d323b52b18440f68a7a3515a",
+      "domain": ".x.com",
+      "path": "/",
+      "expires": 1826524361.640731,
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "None"
+    },
+    {
+      "name": "lang",
+      "value": "en",
+      "domain": "x.com",
+      "path": "/",
+      "expires": -1,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "ct0",
+      "value": "de7f7249f35e968ab0e3fe4501f8b0d02c7f728bbdcbda2faa554d0b3f67846fc16e267cea573982e1b2e3d55be5b205a4be035406ab1bc74473e3009e7a88d86172fb77eb6ff6b796ec8f80667887b4",
+      "domain": ".x.com",
+      "path": "/",
+      "expires": 1829548361.985095,
+      "httpOnly": false,
+      "secure": true,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "IDE",
+      "value": "AHWqTUn4uctsZkft583LNxFdIPa32dKxyPAAxrdR59KG3Sv_bzuPmlJpcfWRASZZrxg",
+      "domain": ".doubleclick.net",
+      "path": "/",
+      "expires": 1829548363.608094,
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "None"
+    },
+    {
+      "name": "guest_id_marketing",
+      "value": "v1%3A179498836258785368",
+      "domain": ".twitter.com",
+      "path": "/",
+      "expires": 1829548363.999006,
+      "httpOnly": false,
+      "secure": true,
+      "sameSite": "None"
+    },
+    {
+      "name": "guest_id_ads",
+      "value": "v1%3A179498836258785368",
+      "domain": ".twitter.com",
+      "path": "/",
+      "expires": 1829548363.999203,
+      "httpOnly": false,
+      "secure": true,
+      "sameSite": "None"
+    },
+    {
+      "name": "personalization_id",
+      "value": "\"v1_3T1M8yFmgBm2o5d5DB45wQ==\"",
+      "domain": ".twitter.com",
+      "path": "/",
+      "expires": 1829548363.999247,
+      "httpOnly": false,
+      "secure": true,
+      "sameSite": "None"
+    },
+    {
+      "name": "guest_id",
+      "value": "v1%3A179498836258785368",
+      "domain": ".twitter.com",
+      "path": "/",
+      "expires": 1829548363.999286,
+      "httpOnly": false,
+      "secure": true,
+      "sameSite": "None"
+    },
+    {
+      "name": "__cf_bm",
+      "value": "5U6EqNTpT1tQlG.WaPPRG0BXIsyiWIS7.0KsvMFkhJ4-1794988362.4917045-1.0.1.1-9lH4Py8QwIcJ8dtpVwhxlphsn6isABdhkP6YShM2.Y.GdtwruAQbZ0xsiVol9RtcsjU_177QAXbgHo20.QJKuigQk2JKvAVibdp7KEFB99HS7RK6XHCsRmlLL7SauXfP",
+      "domain": ".twitter.com",
+      "path": "/",
+      "expires": 1794990163.999325,
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "None",
+      "partitionKey": "https://x.com",
+      "_crHasCrossSiteAncestor": true
+    },
+    {
+      "name": "personalization_id",
+      "value": "\"v1_3T1M8yFmgBm2o5d5DB45wQ==\"",
+      "domain": ".x.com",
+      "path": "/",
+      "expires": 1826524364.349934,
+      "httpOnly": false,
+      "secure": true,
+      "sameSite": "None"
+    },
+    {
+      "name": "lang",
+      "value": "en",
+      "domain": "upload.x.com",
+      "path": "/",
+      "expires": -1,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "__cf_bm",
+      "value": "OuONhp3enlHlz_QGCHNxpr9g.VPX05g0cBxh7OFe73w-1794988406.0141556-1.0.1.1-K6ImM6aEj._UVGB5DF6QNjqmuMuM6v9Xz3uavTHFi3HG7AhvRfdg9yd1bz6XpWgUjr0EsoS_H3ye06NoNOU87tZsLzA.F6PwJJ8.vsMdh7.6Gbx28n.xmsPBML8e9NRj",
+      "domain": ".upload.x.com",
+      "path": "/",
+      "expires": 1794990207.717948,
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "None",
+      "partitionKey": "https://x.com",
+      "_crHasCrossSiteAncestor": false
+    },
+    {
+      "name": "cf_clearance",
+      "value": "ClTIt2MKYMJKiXgictDdtItJNiCAvovWld32z64BcJt_foK6bkR4zkJawaM26iTDQWxoZyPHUl8u1IMzWnXRiODc_YaNne-sTHU0xJP_XsEqYTNzTfeMBLEX8DBnvvJ0oiEURO_Vg8DwsbYpkvEuMBp5gECrlDL-jhtHA7QI4-MeCFhXD6Dhn_qvIsqtzno_HSdAU40EUW4CmkTDpy024h7r8oyRbr96tzzp8nXYBNfQmrETLiPaSAUptLRF7v2YFmcVX3jvOtZDKMMoPE8TbMb6z85t3Iqs5Nc5YU2O5KD58AbcrwA",
+      "domain": ".x.com",
+      "path": "/",
+      "expires": 1826524445.305936,
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "None",
+      "partitionKey": "https://x.com",
+      "_crHasCrossSiteAncestor": false
+    },
+    {
+      "name": "__cf_bm",
+      "value": "H1rqqcBjn9Yz3kx_d35W8vaRqqbvNgsyNluOGv2Oq3A-1794988443.9756627-1.0.1.1-QKxDq0lQa9xK9T2tfPdt_fDk6VZLA2hSZHV95Zz67PB4jdBBXBdTkukPW7F68ZEL0aWMolMi.73lZPc1h.ggXIHTFgRJSy2QHlfnzh59LzwZvgMIWP0jaTi2xivsnBMl",
+      "domain": ".x.com",
+      "path": "/",
+      "expires": 1794990245.306145,
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "None",
+      "partitionKey": "https://x.com",
+      "_crHasCrossSiteAncestor": false
+    }
+  ],
+  "origins": [
+    {
+      "origin": "https://x.com",
+      "localStorage": [
+        {
+          "name": "__cuid",
+          "value": "0d110f97-3247-42e2-b45f-977b07e11045"
+        },
+        {
+          "name": "volume",
+          "value": "1"
+        },
+        {
+          "name": "rweb.recentUserIds",
+          "value": "AMDaZIYodh0"
+        }
+      ]
+    }
+  ]
+}

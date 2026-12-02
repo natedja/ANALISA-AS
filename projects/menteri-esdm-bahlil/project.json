@@ -1,0 +1,36 @@
+{
+    "slug": "menteri-esdm-bahlil",
+    "name": "Menteri ESDM Bahlil",
+    "title": "Menteri ESDM Bahlil",
+    "subtitle": "Pemantauan sentimen secara real-time",
+    "subjects": {
+        "A": {
+            "label": "Menteri ESDM Bahlil",
+            "keywords": [
+                "Menteri ESDM",
+                "Bahlil",
+                "lahadalia",
+                "ESDM",
+                "ENERGI",
+                "#MenteriESDM",
+                "#Bahlil",
+                "#lahadalia",
+                "#ESDM",
+                "#ENERGI"
+            ],
+            "search": [
+                "Menteri ESDM",
+                "Bahlil",
+                "lahadalia",
+                "ESDM",
+                "ENERGI",
+                "#MenteriESDM",
+                "#Bahlil",
+                "#lahadalia",
+                "#ESDM",
+                "#ENERGI"
+            ],
+            "exclude": []
+        }
+    }
+}

@@ -1,0 +1,59 @@
+{
+    "slug": "kemenperin-sarmudji",
+    "name": "Kemenperin & Sarmuji",
+    "title": "Dashboard Analisis",
+    "subtitle": "Pemantauan sentimen dan elektabilitas secara real-time",
+    "subjects": {
+        "A": {
+            "label": "Kemenperin & Sarmuji",
+            "keywords": [
+                "Menperin",
+                "Kemenperin",
+                "Sarmuji",
+                "#menperin",
+                "#sarmuji",
+                "#menperinsarmuji",
+                "menperin sarmuji",
+                "#industrimajuekonominaik",
+                "industrimajuekonominaik"
+            ],
+            "search": [
+                "Menperin",
+                "Kemenperin",
+                "Sarmuji",
+                "menperin sarmuji",
+                "industrimajuekonominaik"
+            ],
+            "exclude": [],
+            "instagram": {
+                "hashtags": [
+                    "menperin",
+                    "sarmuji",
+                    "menperinsarmuji",
+                    "industrimajuekonominaik",
+                    "kemenperin"
+                ]
+            }
+        }
+    },
+    "groups": [
+        {
+            "key": "kemenperin",
+            "label": "Kemenperin",
+            "keywords": [
+                "Menperin",
+                "Kemenperin",
+                "#menperin",
+                "#kemenperin"
+            ]
+        },
+        {
+            "key": "sarmuji",
+            "label": "Sarmuji",
+            "keywords": [
+                "Sarmuji",
+                "#sarmuji"
+            ]
+        }
+    ]
+}

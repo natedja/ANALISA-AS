@@ -1,0 +1,452 @@
+[
+    {
+        "name": "Antara - Terkini",
+        "url": "https://www.antaranews.com/rss/terkini.xml",
+        "province": null
+    },
+    {
+        "name": "Detik",
+        "url": "https://rss.detik.com/index.php/detikcom",
+        "province": null
+    },
+    {
+        "name": "CNN Indonesia - Nasional",
+        "url": "https://www.cnnindonesia.com/nasional/rss",
+        "province": null
+    },
+    {
+        "name": "Tempo - Nasional",
+        "url": "https://rss.tempo.co/nasional",
+        "province": null
+    },
+    {
+        "name": "Republika",
+        "url": "https://www.republika.co.id/rss",
+        "province": null
+    },
+    {
+        "name": "Antara Aceh",
+        "url": "https://aceh.antaranews.com/rss/terkini.xml",
+        "province": "Aceh"
+    },
+    {
+        "name": "Antara Sumatera Utara",
+        "url": "https://sumut.antaranews.com/rss/terkini.xml",
+        "province": "Sumatera Utara"
+    },
+    {
+        "name": "Antara Sumatera Barat",
+        "url": "https://sumbar.antaranews.com/rss/terkini.xml",
+        "province": "Sumatera Barat"
+    },
+    {
+        "name": "Antara Riau",
+        "url": "https://riau.antaranews.com/rss/terkini.xml",
+        "province": "Riau"
+    },
+    {
+        "name": "Antara Jambi",
+        "url": "https://jambi.antaranews.com/rss/terkini.xml",
+        "province": "Jambi"
+    },
+    {
+        "name": "Antara Sumatera Selatan",
+        "url": "https://sumsel.antaranews.com/rss/terkini.xml",
+        "province": "Sumatera Selatan"
+    },
+    {
+        "name": "Antara Bengkulu",
+        "url": "https://bengkulu.antaranews.com/rss/terkini.xml",
+        "province": "Bengkulu"
+    },
+    {
+        "name": "Antara Lampung",
+        "url": "https://lampung.antaranews.com/rss/terkini.xml",
+        "province": "Lampung"
+    },
+    {
+        "name": "Antara Kepulauan Bangka Belitung",
+        "url": "https://babel.antaranews.com/rss/terkini.xml",
+        "province": "Kepulauan Bangka Belitung"
+    },
+    {
+        "name": "Antara Kepulauan Riau",
+        "url": "https://kepri.antaranews.com/rss/terkini.xml",
+        "province": "Kepulauan Riau"
+    },
+    {
+        "name": "Antara DKI Jakarta",
+        "url": "https://jakarta.antaranews.com/rss/terkini.xml",
+        "province": "DKI Jakarta"
+    },
+    {
+        "name": "Antara Jawa Barat",
+        "url": "https://jabar.antaranews.com/rss/terkini.xml",
+        "province": "Jawa Barat"
+    },
+    {
+        "name": "Antara Banten",
+        "url": "https://banten.antaranews.com/rss/terkini.xml",
+        "province": "Banten"
+    },
+    {
+        "name": "Antara Jawa Tengah",
+        "url": "https://jateng.antaranews.com/rss/terkini.xml",
+        "province": "Jawa Tengah"
+    },
+    {
+        "name": "Antara DI Yogyakarta",
+        "url": "https://jogja.antaranews.com/rss/terkini.xml",
+        "province": "DI Yogyakarta"
+    },
+    {
+        "name": "Antara Jawa Timur",
+        "url": "https://jatim.antaranews.com/rss/terkini.xml",
+        "province": "Jawa Timur"
+    },
+    {
+        "name": "Antara Bali",
+        "url": "https://bali.antaranews.com/rss/terkini.xml",
+        "province": "Bali"
+    },
+    {
+        "name": "Antara Nusa Tenggara Barat",
+        "url": "https://ntb.antaranews.com/rss/terkini.xml",
+        "province": "Nusa Tenggara Barat"
+    },
+    {
+        "name": "Antara Nusa Tenggara Timur",
+        "url": "https://ntt.antaranews.com/rss/terkini.xml",
+        "province": "Nusa Tenggara Timur"
+    },
+    {
+        "name": "Antara Kalimantan Barat",
+        "url": "https://kalbar.antaranews.com/rss/terkini.xml",
+        "province": "Kalimantan Barat"
+    },
+    {
+        "name": "Antara Kalimantan Tengah",
+        "url": "https://kalteng.antaranews.com/rss/terkini.xml",
+        "province": "Kalimantan Tengah"
+    },
+    {
+        "name": "Antara Kalimantan Selatan",
+        "url": "https://kalsel.antaranews.com/rss/terkini.xml",
+        "province": "Kalimantan Selatan"
+    },
+    {
+        "name": "Antara Kalimantan Timur",
+        "url": "https://kaltim.antaranews.com/rss/terkini.xml",
+        "province": "Kalimantan Timur"
+    },
+    {
+        "name": "Antara Kalimantan Utara",
+        "url": "https://kaltara.antaranews.com/rss/terkini.xml",
+        "province": "Kalimantan Utara"
+    },
+    {
+        "name": "Antara Sulawesi Utara",
+        "url": "https://manado.antaranews.com/rss/terkini.xml",
+        "province": "Sulawesi Utara"
+    },
+    {
+        "name": "Antara Sulawesi Tengah",
+        "url": "https://sulteng.antaranews.com/rss/terkini.xml",
+        "province": "Sulawesi Tengah"
+    },
+    {
+        "name": "Antara Sulawesi Selatan",
+        "url": "https://makassar.antaranews.com/rss/terkini.xml",
+        "province": "Sulawesi Selatan"
+    },
+    {
+        "name": "Antara Sulawesi Tenggara",
+        "url": "https://sultra.antaranews.com/rss/terkini.xml",
+        "province": "Sulawesi Tenggara"
+    },
+    {
+        "name": "Antara Gorontalo",
+        "url": "https://gorontalo.antaranews.com/rss/terkini.xml",
+        "province": "Gorontalo"
+    },
+    {
+        "name": "Antara Sulawesi Barat",
+        "url": "https://sulbar.antaranews.com/rss/terkini.xml",
+        "province": "Sulawesi Barat"
+    },
+    {
+        "name": "Antara Maluku",
+        "url": "https://ambon.antaranews.com/rss/terkini.xml",
+        "province": "Maluku"
+    },
+    {
+        "name": "Antara Maluku Utara",
+        "url": "https://malut.antaranews.com/rss/terkini.xml",
+        "province": "Maluku Utara"
+    },
+    {
+        "name": "Antara Papua",
+        "url": "https://papua.antaranews.com/rss/terkini.xml",
+        "province": "Papua"
+    },
+    {
+        "name": "Kompas",
+        "url": "https://www.kompas.com/rss",
+        "province": null
+    },
+    {
+        "name": "CNN Indonesia",
+        "url": "https://www.cnnindonesia.com/rss",
+        "province": null
+    },
+    {
+        "name": "CNBC Indonesia",
+        "url": "https://www.cnbcindonesia.com/rss",
+        "province": null
+    },
+    {
+        "name": "Liputan6",
+        "url": "https://feed.liputan6.com/rss",
+        "province": null
+    },
+    {
+        "name": "Tribunnews",
+        "url": "https://www.tribunnews.com/rss",
+        "province": null
+    },
+    {
+        "name": "Sindonews",
+        "url": "https://www.sindonews.com/feed",
+        "province": null
+    },
+    {
+        "name": "Okezone",
+        "url": "https://sindikasi.okezone.com/index.php/rss/0/RSS2.0",
+        "province": null
+    },
+    {
+        "name": "Suara.com",
+        "url": "https://www.suara.com/rss",
+        "province": null
+    },
+    {
+        "name": "Merdeka",
+        "url": "https://www.merdeka.com/feed/",
+        "province": null
+    },
+    {
+        "name": "Jawa Pos",
+        "url": "https://www.jawapos.com/feed",
+        "province": null
+    },
+    {
+        "name": "JPNN",
+        "url": "https://www.jpnn.com/rss",
+        "province": null
+    },
+    {
+        "name": "Media Indonesia",
+        "url": "https://mediaindonesia.com/rss",
+        "province": null
+    },
+    {
+        "name": "Medcom",
+        "url": "https://www.medcom.id/rss",
+        "province": null
+    },
+    {
+        "name": "Bisnis.com",
+        "url": "https://www.bisnis.com/rss",
+        "province": null
+    },
+    {
+        "name": "Kontan",
+        "url": "https://www.kontan.co.id/rss",
+        "province": null
+    },
+    {
+        "name": "Tirto",
+        "url": "https://tirto.id/rss",
+        "province": null
+    },
+    {
+        "name": "Pikiran Rakyat",
+        "url": "https://www.pikiran-rakyat.com/rss",
+        "province": "Jawa Barat"
+    },
+    {
+        "name": "Solopos",
+        "url": "https://www.solopos.com/feed",
+        "province": "Jawa Tengah"
+    },
+    {
+        "name": "Fajar",
+        "url": "https://fajar.co.id/feed",
+        "province": "Sulawesi Selatan"
+    },
+    {
+        "name": "Antara - Politik",
+        "url": "https://www.antaranews.com/rss/politik.xml",
+        "province": null
+    },
+    {
+        "name": "Antara - Ekonomi",
+        "url": "https://www.antaranews.com/rss/ekonomi.xml",
+        "province": null
+    },
+    {
+        "name": "Antara - Hukum",
+        "url": "https://www.antaranews.com/rss/hukum.xml",
+        "province": null
+    },
+    {
+        "name": "Antara - Olahraga",
+        "url": "https://www.antaranews.com/rss/olahraga.xml",
+        "province": null
+    },
+    {
+        "name": "Antara - Tekno",
+        "url": "https://www.antaranews.com/rss/tekno.xml",
+        "province": null
+    },
+    {
+        "name": "Antara - Dunia",
+        "url": "https://www.antaranews.com/rss/dunia.xml",
+        "province": null
+    },
+    {
+        "name": "Antara - Humaniora",
+        "url": "https://www.antaranews.com/rss/humaniora.xml",
+        "province": null
+    },
+    {
+        "name": "Antara - Lifestyle",
+        "url": "https://www.antaranews.com/rss/lifestyle.xml",
+        "province": null
+    },
+    {
+        "name": "Antara - Otomotif",
+        "url": "https://www.antaranews.com/rss/otomotif.xml",
+        "province": null
+    },
+    {
+        "name": "CNN Indonesia - Internasional",
+        "url": "https://www.cnnindonesia.com/internasional/rss",
+        "province": null
+    },
+    {
+        "name": "CNN Indonesia - Ekonomi",
+        "url": "https://www.cnnindonesia.com/ekonomi/rss",
+        "province": null
+    },
+    {
+        "name": "CNN Indonesia - Olahraga",
+        "url": "https://www.cnnindonesia.com/olahraga/rss",
+        "province": null
+    },
+    {
+        "name": "CNN Indonesia - Teknologi",
+        "url": "https://www.cnnindonesia.com/teknologi/rss",
+        "province": null
+    },
+    {
+        "name": "CNN Indonesia - Hiburan",
+        "url": "https://www.cnnindonesia.com/hiburan/rss",
+        "province": null
+    },
+    {
+        "name": "CNN Indonesia - Gaya Hidup",
+        "url": "https://www.cnnindonesia.com/gaya-hidup/rss",
+        "province": null
+    },
+    {
+        "name": "CNBC Indonesia - News",
+        "url": "https://www.cnbcindonesia.com/news/rss",
+        "province": null
+    },
+    {
+        "name": "CNBC Indonesia - Market",
+        "url": "https://www.cnbcindonesia.com/market/rss",
+        "province": null
+    },
+    {
+        "name": "CNBC Indonesia - Tech",
+        "url": "https://www.cnbcindonesia.com/tech/rss",
+        "province": null
+    },
+    {
+        "name": "CNBC Indonesia - Entrepreneur",
+        "url": "https://www.cnbcindonesia.com/entrepreneur/rss",
+        "province": null
+    },
+    {
+        "name": "Detik - News",
+        "url": "https://news.detik.com/rss",
+        "province": null
+    },
+    {
+        "name": "Detik - Finance",
+        "url": "https://finance.detik.com/rss",
+        "province": null
+    },
+    {
+        "name": "Detik - Sport",
+        "url": "https://sport.detik.com/rss",
+        "province": null
+    },
+    {
+        "name": "Detik - Inet",
+        "url": "https://inet.detik.com/rss",
+        "province": null
+    },
+    {
+        "name": "Detik - Hot",
+        "url": "https://hot.detik.com/rss",
+        "province": null
+    },
+    {
+        "name": "Detik - Oto",
+        "url": "https://oto.detik.com/rss",
+        "province": null
+    },
+    {
+        "name": "Detik - Health",
+        "url": "https://health.detik.com/rss",
+        "province": null
+    },
+    {
+        "name": "Detik - Travel",
+        "url": "https://travel.detik.com/rss",
+        "province": null
+    },
+    {
+        "name": "Detik - Food",
+        "url": "https://food.detik.com/rss",
+        "province": null
+    },
+    {
+        "name": "Tempo - Bisnis",
+        "url": "https://rss.tempo.co/bisnis",
+        "province": null
+    },
+    {
+        "name": "Viva",
+        "url": "https://www.viva.co.id/get/all",
+        "province": null
+    },
+    {
+        "name": "Kumparan",
+        "url": "https://lapi.kumparan.com/v2.0/rss/",
+        "province": null
+    },
+    {
+        "name": "BBC Indonesia",
+        "url": "https://feeds.bbci.co.uk/indonesia/rss.xml",
+        "province": null
+    },
+    {
+        "name": "Bola.com",
+        "url": "https://feed.bola.com/rss/indonesia",
+        "province": null
+    }
+]

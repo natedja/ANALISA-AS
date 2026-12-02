@@ -1,0 +1,26 @@
+# Dipasang oleh deploy/install_tiktok.sh (@...@ diganti otomatis).
+# Menjaga layar virtual (Xvfb), Google Chrome, VNC, dan noVNC untuk crawler TikTok tetap hidup. Semua port hanya di 127.0.0.1.
+[Unit]
+Description=Analisaas TikTok desktop (Xvfb + Chrome + VNC)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=@USER@
+WorkingDirectory=@APP_DIR@
+Environment=PYTHONUNBUFFERED=1
+ExecStart=@VENV@/bin/python @APP_DIR@/tools/tiktok_pydoll.py desktop
+Restart=always
+RestartSec=5
+# mixed: hanya supervisor yang diberi SIGTERM, lalu ia menutup Chrome dengan baik (cookie login tersimpan)
+KillMode=mixed
+TimeoutStopSec=40
+# Batas supaya tidak mengganggu situs lain di server yang sama
+MemoryHigh=1500M
+MemoryMax=2G
+CPUQuota=200%
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

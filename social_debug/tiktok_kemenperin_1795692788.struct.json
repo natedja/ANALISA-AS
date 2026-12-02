@@ -1,0 +1,350 @@
+{
+ "url_path": "/search",
+ "articles": 0,
+ "feeds": 0,
+ "main": 0,
+ "anchors_total": 388,
+ "perma_anchors": 21,
+ "post_anchors_threads": 0,
+ "time_elems": 0,
+ "tiktok": {
+  "search": "?q=*",
+  "video_links": 122,
+  "distinct_accounts": 84,
+  "desc_cards": 111,
+  "e2e_names": [
+   [
+    "",
+    258
+   ],
+   [
+    "new-desc-span",
+    244
+   ],
+   [
+    "search-common-link",
+    138
+   ],
+   [
+    "search_top-item",
+    111
+   ],
+   [
+    "video-views",
+    111
+   ],
+   [
+    "search-card-desc",
+    111
+   ],
+   [
+    "search-card-video-caption",
+    111
+   ],
+   [
+    "search-card-user-link",
+    111
+   ],
+   [
+    "search-card-user-unique-id",
+    111
+   ],
+   [
+    "user-post-item",
+    10
+   ],
+   [
+    "tiktok-logo",
+    2
+   ],
+   [
+    "search-box",
+    1
+   ],
+   [
+    "search-user-input",
+    1
+   ],
+   [
+    "reset-search-form",
+    1
+   ],
+   [
+    "search-box-button",
+    1
+   ],
+   [
+    "upload-icon",
+    1
+   ],
+   [
+    "inbox-icon",
+    1
+   ],
+   [
+    "inbox-notifications",
+    1
+   ],
+   [
+    "inbox-bar",
+    1
+   ],
+   [
+    "all",
+    1
+   ],
+   [
+    "likes",
+    1
+   ],
+   [
+    "comments",
+    1
+   ],
+   [
+    "mentions",
+    1
+   ],
+   [
+    "followers",
+    1
+   ],
+   [
+    "inbox-list",
+    1
+   ],
+   [
+    "inbox-list-item",
+    1
+   ],
+   [
+    "inbox-title",
+    1
+   ],
+   [
+    "inbox-content",
+    1
+   ],
+   [
+    "profile-icon",
+    1
+   ],
+   [
+    "nav-search",
+    1
+   ],
+   [
+    "nav-foryou",
+    1
+   ],
+   [
+    "nav-shop",
+    1
+   ],
+   [
+    "nav-explore",
+    1
+   ],
+   [
+    "nav-following",
+    1
+   ],
+   [
+    "nav-friends",
+    1
+   ],
+   [
+    "nav-short-drama",
+    1
+   ],
+   [
+    "nav-live",
+    1
+   ],
+   [
+    "nav-messages",
+    1
+   ],
+   [
+    "nav-activity",
+    1
+   ],
+   [
+    "nav-upload",
+    1
+   ]
+  ],
+  "tabs": [
+   {
+    "text": "Aaaaa aaaaaaaaa",
+    "selected": "true"
+   },
+   {
+    "text": "Aaaa",
+    "selected": "false"
+   },
+   {
+    "text": "Aaaaaaaa",
+    "selected": "false"
+   },
+   {
+    "text": "Aaaaaaa aaa aaaaa",
+    "selected": "false"
+   },
+   {
+    "text": "Aaaaaaaa",
+    "selected": "false"
+   }
+  ],
+  "headings": [
+   "Aaaaaaaaaa",
+   "Aaaaaaaaaa",
+   "Aaaaaaaa"
+  ],
+  "body_start": "AaaAaa Aaaaaaaaaa Aaaaa Aaaa Aaaaaaaa Aa"
+ },
+ "x_tweets": 0,
+ "x_cells": 0,
+ "x_groups": 0,
+ "perma_shapes": [
+  {
+   "shape": "/@kemenperin_ri/photo/X",
+   "text_len": 0,
+   "has_digit": false,
+   "has_img": true
+  },
+  {
+   "shape": "/@kemenperin_ri/photo/X",
+   "text_len": 0,
+   "has_digit": false,
+   "has_img": true
+  },
+  {
+   "shape": "/@kemenperin_ri/photo/X",
+   "text_len": 1,
+   "has_digit": true,
+   "has_img": true
+  },
+  {
+   "shape": "/@loker.pemerintah/photo/X",
+   "text_len": 2,
+   "has_digit": true,
+   "has_img": true
+  },
+  {
+   "shape": "/@denny_hendrik/photo/X",
+   "text_len": 1,
+   "has_digit": true,
+   "has_img": true
+  },
+  {
+   "shape": "/@ditjenikftkemenperin/photo/X",
+   "text_len": 1,
+   "has_digit": true,
+   "has_img": true
+  },
+  {
+   "shape": "/@memorandumaddict/photo/X",
+   "text_len": 3,
+   "has_digit": true,
+   "has_img": true
+  },
+  {
+   "shape": "/@medsosbiz/photo/X",
+   "text_len": 5,
+   "has_digit": true,
+   "has_img": true
+  },
+  {
+   "shape": "/@kemenperin_ri/photo/X",
+   "text_len": 1,
+   "has_digit": true,
+   "has_img": true
+  },
+  {
+   "shape": "/@faadmayk/photo/X",
+   "text_len": 3,
+   "has_digit": true,
+   "has_img": true
+  },
+  {
+   "shape": "/@pekalongan.info/photo/X",
+   "text_len": 2,
+   "has_digit": true,
+   "has_img": true
+  },
+  {
+   "shape": "/@daffa.fahada/photo/X",
+   "text_len": 3,
+   "has_digit": true,
+   "has_img": true
+  },
+  {
+   "shape": "/@sweety.piw/photo/X",
+   "text_len": 2,
+   "has_digit": true,
+   "has_img": true
+  },
+  {
+   "shape": "/@afrhendrawan/photo/X",
+   "text_len": 3,
+   "has_digit": true,
+   "has_img": true
+  }
+ ],
+ "chain_first": "a(2) < div(1) < div(1) < div[role=button](1) < div(1) < div(12) < div(2) < div(2) < a(1) < div(1) < div(2) < div(2) < div(113) < div(2)",
+ "article_labels": [],
+ "comment_articles": 0,
+ "unit_debug": null,
+ "feed_units": null,
+ "ts_anchors": [
+  {
+   "shape": "/@kemenperin_ri/video/X",
+   "text_len": 2
+  },
+  {
+   "shape": "/@kemenperin_ri/video/X",
+   "text_len": 2
+  },
+  {
+   "shape": "/@kemenperin_ri/video/X",
+   "text_len": 1
+  },
+  {
+   "shape": "/@kemenperin_ri/video/X",
+   "text_len": 4
+  },
+  {
+   "shape": "/@kemenperin_ri/video/X",
+   "text_len": 2
+  },
+  {
+   "shape": "/@p.alfiantii/video/X",
+   "text_len": 4
+  },
+  {
+   "shape": "/@kemenperin_ri/video/X",
+   "text_len": 2
+  },
+  {
+   "shape": "/@kemenperin_ri/video/X",
+   "text_len": 2
+  },
+  {
+   "shape": "/@anindya.bakrie/video/X",
+   "text_len": 3
+  },
+  {
+   "shape": "/@tostoreonly/video/X",
+   "text_len": 3
+  },
+  {
+   "shape": "/@bdisurabaya/video/X",
+   "text_len": 2
+  },
+  {
+   "shape": "/@kemenperin_ri/video/X",
+   "text_len": 2
+  }
+ ]
+}
