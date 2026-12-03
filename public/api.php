@@ -92,6 +92,8 @@ if ($r === 'vnc/auth' || $r === 'vnc/status') { // layar VNC TikTok: HANYA admin
     if ($o !== '' && strcasecmp((string)parse_url($o, PHP_URL_HOST), preg_replace('/:\d+$/', '', (string)($_SERVER['HTTP_HOST'] ?? ''))) !== 0) fail('Asal permintaan tidak diizinkan', 403);
     http_response_code(204); exit;
 }
+$secretsOk = env('ADMIN_PASSWORD') === '' || is_main_admin(); // API key, token & uji koneksi: hanya administrator utama (tanpa ADMIN_PASSWORD = tidak ada login, semua boleh)
+if (preg_match('~^(keys$|connections/)~', $r) && !$secretsOk) fail('Hanya administrator utama yang boleh melihat/mengubah API key dan token', 403);
 if (!is_admin()) { // peran user: hanya boleh memakai aplikasi + memilih sumber aktif. Semua selain itu ditolak SERVER (bukan hanya disembunyikan di layar).
     $deny = preg_match('~^(users(/|$)|keys$|ui$|demo(/|$)|connections/|schedule$)~', $r)
         || preg_match('~^projects/[a-z0-9-]+/(retag|exclude)$~', $r) // exclude = hapus/pulihkan link tidak relevan
@@ -104,7 +106,7 @@ if (!is_admin()) { // peran user: hanya boleh memakai aplikasi + memilih sumber 
 try {
     if ($r === 'meta') {
         $c = connections();
-        out(['me'=>current_user() + ['main'=>is_main_admin()],'ui'=>['layout'=>(current_user()['layout'] ?? null) ?: ui_layout_default(), 'default'=>ui_layout_default()],'vnc'=>is_main_admin() && vnc_enabled(),'provinces'=>$N,'connections'=>$c,'live'=>(bool)array_filter($c, fn($x) => $x['ok'] && in_array($x['id'], ['openai','gemini','news','newsapi','serpapi'], true)),'ai'=>ai_has_key(),'ai_label'=>ai_label(),'summary_ai'=>summary_ai_info(),'running'=>is_running(),'summary_missing'=>summary_missing_count(),'summary_fallback'=>(int)one("SELECT COUNT(*) n FROM issues WHERE demo=0 AND summary_status='fallback'")['n'],
+        out(['me'=>current_user() + ['main'=>is_main_admin()],'ui'=>['layout'=>(current_user()['layout'] ?? null) ?: ui_layout_default(), 'default'=>ui_layout_default()],'secrets'=>$secretsOk,'vnc'=>is_main_admin() && vnc_enabled(),'provinces'=>$N,'connections'=>$c,'live'=>(bool)array_filter($c, fn($x) => $x['ok'] && in_array($x['id'], ['openai','gemini','news','newsapi','serpapi'], true)),'ai'=>ai_has_key(),'ai_label'=>ai_label(),'summary_ai'=>summary_ai_info(),'running'=>is_running(),'summary_missing'=>summary_missing_count(),'summary_fallback'=>(int)one("SELECT COUNT(*) n FROM issues WHERE demo=0 AND summary_status='fallback'")['n'],
              'demo'=>(bool)one('SELECT id FROM issues WHERE demo=1 LIMIT 1'),'settings'=>settings(),'pending'=>one("SELECT COUNT(*) n FROM sources WHERE status='pending' AND origin NOT IN (" . in_marks(SOCIAL) . ')', SOCIAL)['n'],'pending_social'=>one("SELECT COUNT(*) n FROM sources WHERE status='pending' AND origin IN (" . in_marks(SOCIAL) . ')', SOCIAL)['n'],'last_run'=>one('SELECT * FROM runs ORDER BY id DESC LIMIT 1')]);
     }
     if ($r === 'map') {
@@ -323,10 +325,13 @@ try {
             'ingstudio' => ing_ping(),
             'instagram' => ig_ping(),
             'youtube' => yt_ping(),
+            'threads' => th_ping(),
+            'facebook' => fb_ping(),
             'rss' => null, default => [200, '', ''],
         };
         if ($cid === 'rss') { $f = check_feeds(); $n = count(array_filter($f, fn($x) => $x['ok'])); out(['ok'=>$n > 0, 'detail'=>"$n/" . count($f) . ' feed aktif', 'feeds'=>$f]); }
-        out(['ok'=>ok_status($t), 'detail'=>$t[0] ? 'HTTP ' . $t[0] : ('Gagal: ' . $t[2])]);
+        $jb = json_decode((string)($t[1] ?? ''), true); $who = is_array($jb) ? (string)($jb['username'] ?? $jb['name'] ?? '') : ''; $em = is_array($jb) && is_array($jb['error'] ?? null) ? (string)($jb['error']['message'] ?? '') : '';
+        out(['ok'=>ok_status($t), 'detail'=>$t[0] ? 'HTTP ' . $t[0] . ($who !== '' && ok_status($t) ? ' · akun @' . ltrim($who, '@') : '') . ($em !== '' && !ok_status($t) ? ' · ' . mb_substr($em, 0, 160) : '') : ('Gagal: ' . $t[2])]);
     }
     if ($r === 'reports' && $m === 'GET') out(q('SELECT id,session,tanggal,mode,n_issues,created_at FROM reports ORDER BY id DESC LIMIT 60'));
     if ($r === 'reports/generate' && $m === 'POST') out(['id'=>generate_report($body['session'] ?? current_session(), $body['mode'] ?? null, !empty($body['send']))]);

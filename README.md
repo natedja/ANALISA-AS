@@ -156,3 +156,9 @@ SQLite (bukan MySQL/Postgres), satu admin, klaster isu via label GPT/kemiripan j
 - **Rangkuman isu**: klik Top Isu -> `POST /projects/{slug}/topic` membuat rangkuman (apa yang terjadi, dampak, rekomendasi) dengan AI Gemini/OpenAI yang aktif; tersimpan di tabel `project_topic_summaries`. Tanpa API key AI dipakai versi sederhana.
 - **Penjadwal**: satu baris cron untuk jadwal crawling project dan crawl komentar: `*/5 * * * * php8.3 /path/cron.php tick >> /path/data/cron.log 2>&1`. Atur di Pengaturan > *Jadwal crawling project & komentar*. Cek manual: `php cron.php tick`.
 - Uji: `php tools/tests/test_features.php .`
+
+## Tambahan 2026-12-03: Threads lewat API resmi
+
+- `src/threads.php`: langkah antrian *Threads (Threads API)* pada Run project mencari postingan publik per kata kunci dan topic tag subjek (`GET graph.threads.net/v1.0/keyword_search`), balasan postingan lewat `/{id}/conversation`. Isi `THREADS_ACCESS_TOKEN` (token Threads, **bukan** token Instagram). Bila token terisi, pencarian Threads lewat browser dilewati (kecuali `THREADS_SCRAPE_ALSO=1`); balasan postingan yang ID-nya tidak dikenal API otomatis dikerjakan crawler browser.
+- `src/facebook.php`: langkah antrian *Facebook Halaman (Graph API)* membaca postingan Halaman yang didaftarkan di `projects/<slug>/project.json` (`"facebook": {"pages": ["username", "https://facebook.com/nama", "ID"]}`); yang memuat kata kunci subjek masuk sebagai Facebook. Komentar lewat `/{post-id}/comments`. Token: `FACEBOOK_ACCESS_TOKEN` (cadangan `INSTAGRAM_ACCESS_TOKEN`). Facebook tidak punya pencarian kata kunci lewat API; pencarian kata kunci lewat browser tetap berjalan. `META_APP_SECRET` (opsional) menambahkan `appsecret_proof` ke panggilan Instagram dan Facebook.
+- Kuota pencarian Meta ± 500 kueri/7 hari dicatat di tabel `th_calls` dan dibatasi `THREADS_WEEKLY_QUERIES` (bawaan 450). Token 60 hari diperpanjang otomatis oleh `php cron.php tick`.

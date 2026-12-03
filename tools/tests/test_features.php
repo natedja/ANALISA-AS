@@ -5,10 +5,10 @@ $root = rtrim($argv[1] ?? dirname(__DIR__, 2), '/');
 $tmp = sys_get_temp_dir() . '/ams_ft_' . getmypid(); @mkdir("$tmp/src", 0775, true); @mkdir("$tmp/tools", 0775, true);
 foreach (glob("$root/src/*.php") as $f) copy($f, "$tmp/src/" . basename($f));
 foreach (['uji-a', 'uji-b'] as $slug) { @mkdir("$tmp/projects/$slug", 0775, true);
-    file_put_contents("$tmp/projects/$slug/project.json", json_encode(['slug' => $slug, 'name' => $slug, 'subjects' => ['A' => ['label' => $slug, 'keywords' => ['Sarmuji'], 'search' => ['Sarmuji']]]])); }
-file_put_contents("$tmp/.env", "YOUTUBE_API_KEY=KUNCI_UJI\n");
+    file_put_contents("$tmp/projects/$slug/project.json", json_encode(['slug' => $slug, 'name' => $slug, 'subjects' => ['A' => ['label' => $slug, 'keywords' => ['Sarmuji'], 'search' => ['Sarmuji']]], 'facebook' => ['pages' => ['kemenperin.ri', 'https://www.facebook.com/media.uji', '???']]])); }
+file_put_contents("$tmp/.env", "YOUTUBE_API_KEY=KUNCI_UJI\nTHREADS_ACCESS_TOKEN=TOKEN_UJI\nFACEBOOK_ACCESS_TOKEN=FB_UJI\nMETA_APP_SECRET=RAHASIA\n");
 require "$tmp/src/config.php";
-foreach (['db','http','collectors','ai','pipeline','reports','demo','instagram','projects','comments','youtube','topics','scheduler'] as $f) require_once "$tmp/src/$f.php";
+foreach (['db','http','collectors','ai','pipeline','reports','demo','instagram','projects','comments','youtube','threads','facebook','social_crawl','topics','scheduler'] as $f) require_once "$tmp/src/$f.php";
 $fail = 0;
 function t(string $n, bool $ok, string $d = ''): void { global $fail; echo ($ok ? '  PASS ' : '  FAIL ') . $n . ($ok ? '' : "  -> $d") . "\n"; if (!$ok) $fail++; }
 project_schema(); project_excluded_schema(); comments_schema(); sched_schema();
@@ -44,6 +44,85 @@ $res = project_topic_summary('uji-a', 'Isu uji', [$b], true);
 t('mengembalikan terjadi/dampak/rekomendasi (fallback sederhana)', !empty($res['terjadi']) && is_array($res['dampak']) && is_array($res['rekomendasi']), json_encode($res));
 $thrown = ''; try { project_topic_summary('uji-a', 'Isu uji', [999999], true); } catch (InvalidArgumentException $e) { $thrown = $e->getMessage(); }
 t('id tak dikenal ditolak', $thrown !== '', $thrown);
+
+
+echo "[Threads API]\n";
+$thCalls = [];
+$GLOBALS['TH_HTTP'] = function (string $url) use (&$thCalls): array {
+    $p = parse_url($url); parse_str($p['query'] ?? '', $q); $path = ltrim($p['path'], '/'); $thCalls[] = $path;
+    if (($q['access_token'] ?? '') !== 'TOKEN_UJI') return [400, json_encode(['error' => ['message' => 'Invalid OAuth access token', 'code' => 190]]), ''];
+    if (str_ends_with($path, 'keyword_search')) {
+        if (str_contains($q['fields'] ?? '', 'like_count')) return [400, json_encode(['error' => ['message' => 'field not supported', 'code' => 100]]), '']; // paksa jalur cadangan tanpa kolom suka
+        if (($q['search_mode'] ?? '') === 'TAG') return [200, json_encode(['data' => []]), ''];
+        return [200, json_encode(['data' => [
+            ['id' => '111', 'text' => 'Menteri Sarmuji bicara soal industri nasional hari ini', 'permalink' => 'https://www.threads.com/@budi/post/ABC123', 'timestamp' => gmdate('Y-m-d\TH:i:s', time() - 600) . '+0000', 'username' => 'budi', 'is_reply' => false],
+            ['id' => '222', 'text' => 'cuaca cerah tidak ada hubungannya sama sekali', 'permalink' => 'https://www.threads.com/@ani/post/XYZ789', 'timestamp' => gmdate('Y-m-d\TH:i:s', time() - 600) . '+0000', 'username' => 'ani'],
+            ['id' => '333', 'text' => 'Sarmuji ini balasan, harus dibuang', 'permalink' => 'https://www.threads.com/@cc/post/REP1', 'username' => 'cc', 'is_reply' => true]]]), ''];
+    }
+    if (str_ends_with($path, '111/conversation')) return [200, json_encode(['data' => [['id' => 'r1', 'text' => 'Setuju pak', 'username' => 'dewi', 'permalink' => 'https://www.threads.com/@dewi/post/R1'], ['id' => 'r2', 'text' => 'Kurang tepat', 'username' => 'eko']]]), ''];
+    if (str_ends_with($path, '/me')) return [200, json_encode(['id' => '9', 'username' => 'uji']), ''];
+    return [404, json_encode(['error' => ['message' => 'not found', 'code' => 100, 'error_subcode' => 33]]), ''];
+};
+$res = col_threads(settings(), function ($m) {}, 'uji-a');
+t('col_threads: postingan cocok masuk, yang tak cocok & balasan dibuang', count($res) === 1 && $res[0]['origin'] === 'Threads' && $res[0]['media'] === '@budi', json_encode($res));
+t('ID postingan dicatat untuk crawl balasan', th_media_id('https://www.threads.com/@budi/post/ABC123') === '111');
+t('kueri pencarian tercatat untuk batas mingguan', th_queries_week() >= 2, (string)th_queries_week());
+t('th_ping memakai token', json_decode(th_ping()[1], true)['username'] === 'uji');
+t('pencarian sukses menghapus penanda izin ditolak', th_perm_denied() === false);
+$okHook = $GLOBALS['TH_HTTP'];
+$GLOBALS['TH_HTTP'] = fn(string $url): array => [403, json_encode(['error' => ['message' => 'Application does not have permission for this action', 'code' => 10]]), ''];
+$cnt = 0; try { col_threads(settings(), function ($m) {}, 'uji-a'); } catch (Throwable $e) { $cnt = 1; }
+t('izin ditolak Meta (kode 10) memasang penanda cadangan browser', th_perm_denied() === true);
+$logs = []; $sc = file_get_contents(__DIR__ . '/../../src/social_crawl.php');
+t('col_project_scrape tidak lagi melewati Threads saat penanda terpasang', str_contains($sc, '!(function_exists(\'th_perm_denied\') && th_perm_denied())'));
+$GLOBALS['TH_HTTP'] = $okHook; col_threads(settings(), function ($m) {}, 'uji-a');
+t('penanda dihapus lagi setelah izin disetujui (pencarian berhasil)', th_perm_denied() === false);
+$r = th_replies('111', 'https://www.threads.com/@budi/post/ABC123');
+t('th_replies mengambil balasan + jumlahnya masuk statistik', count($r['comments']) === 2 && ($r['stats']['comments'] ?? 0) === 2, json_encode($r));
+$thId = $mk('https://www.threads.com/@budi/post/ABC123', 'Threads'); $thUn = $mk('https://www.threads.com/@zz/post/NOID', 'Threads');
+comments_enqueue('uji-a', [$thId, $thUn], 'admin'); x("UPDATE comment_jobs SET status='running' WHERE source_id IN (?,?)", [$thId, $thUn]);
+$jobs = q('SELECT * FROM comment_jobs WHERE source_id IN (?,?) ORDER BY source_id', [$thId, $thUn]); $unId = (int)one('SELECT id FROM comment_jobs WHERE source_id=?', [$thUn])['id'];
+$rest = th_run_group($jobs);
+t('th_run_group: ID dikenal dikerjakan API, ID tak dikenal diserahkan ke browser', count($rest) === 1 && (int)$rest[0]['id'] === $unId, json_encode($rest));
+t('balasan Threads tersimpan', (int)one('SELECT COUNT(*) n FROM source_comments WHERE source_id=?', [$thId])['n'] === 2);
+putenv('THREADS_WEEKLY_QUERIES=20'); x('DELETE FROM th_calls'); for ($i = 0; $i < 25; $i++) x('INSERT INTO th_calls(at) VALUES(?)', [now_utc()]);
+$L2 = []; col_threads(settings(), function ($m) use (&$L2) { $L2[] = $m; }, 'uji-a');
+t('batas kueri mingguan menghentikan pencarian', str_contains(implode(' ', $L2), 'batas kueri pekan ini'), implode(' | ', $L2));
+
+echo "[Facebook API]\n";
+t('fb_page_ref: username, ID, alamat, profile.php, pages/Nama/ID', fb_page_ref('@kemenperin.ri') === 'kemenperin.ri' && fb_page_ref('https://www.facebook.com/media.uji/') === 'media.uji' && fb_page_ref('facebook.com/profile.php?id=1000123') === '1000123'
+    && fb_page_ref('https://www.facebook.com/pages/Nama-Halaman/55555') === '55555' && fb_page_ref('???') === '' && fb_page_ref('https://example.com/x') === '' && fb_page_ref('https://www.facebook.com/share/abc') === '');
+t('appsecret_proof = HMAC-SHA256(token, secret)', (meta_proof_params('TOK')['appsecret_proof'] ?? '') === hash_hmac('sha256', 'TOK', 'RAHASIA'));
+$fbUrls = [];
+$GLOBALS['FB_HTTP'] = function (string $url) use (&$fbUrls): array {
+    $p = parse_url($url); parse_str($p['query'] ?? '', $q); $path = ltrim($p['path'], '/'); $fbUrls[] = $url;
+    if (($q['access_token'] ?? '') !== 'FB_UJI') return [400, json_encode(['error' => ['message' => 'Invalid OAuth access token', 'code' => 190]]), ''];
+    if (($q['appsecret_proof'] ?? '') !== hash_hmac('sha256', 'FB_UJI', 'RAHASIA')) return [400, json_encode(['error' => ['message' => 'API calls from the server require an appsecret_proof argument', 'code' => 100]]), ''];
+    if (str_ends_with($path, 'kemenperin.ri/posts')) return [200, json_encode(['data' => [
+        ['id' => '9_111', 'message' => 'Menperin Sarmuji meninjau pabrik di Bekasi hari ini', 'created_time' => gmdate('Y-m-d\TH:i:s', time() - 900) . '+0000', 'permalink_url' => 'https://www.facebook.com/kemenperin.ri/posts/111', 'from' => ['id' => '9', 'name' => 'Kemenperin RI'],
+         'reactions' => ['summary' => ['total_count' => 120]], 'comments' => ['summary' => ['total_count' => 7]]],
+        ['id' => '9_222', 'message' => 'Selamat Hari Raya untuk semua pengikut halaman ini', 'created_time' => gmdate('Y-m-d\TH:i:s', time() - 900) . '+0000', 'permalink_url' => 'https://www.facebook.com/kemenperin.ri/posts/222'],
+        ['id' => '9_333', 'created_time' => gmdate('Y-m-d\TH:i:s', time() - 900) . '+0000', 'permalink_url' => 'https://www.facebook.com/kemenperin.ri/posts/333']]]), ''];
+    if (str_ends_with($path, 'media.uji/posts')) return [400, json_encode(['error' => ['message' => "(#10) To use 'Page Public Content Access', your use of this endpoint must be reviewed and approved by Facebook.", 'code' => 10]]), ''];
+    if (str_ends_with($path, '9_111/comments')) return [200, json_encode(['summary' => ['total_count' => 2], 'data' => [['id' => 'c1', 'message' => 'Mantap pak', 'from' => ['name' => 'Dewi'], 'permalink_url' => 'https://www.facebook.com/kemenperin.ri/posts/111?comment_id=c1'], ['id' => 'c2', 'message' => 'Kurang tepat', 'from' => ['name' => 'Eko']]]]), ''];
+    if (str_ends_with($path, '/me')) return [200, json_encode(['id' => '9', 'name' => 'Pengguna Uji']), ''];
+    return [404, json_encode(['error' => ['message' => 'not found', 'code' => 100, 'error_subcode' => 33]]), ''];
+};
+$fbLog = []; $res = col_facebook(settings(), function ($m) use (&$fbLog) { $fbLog[] = $m; }, 'uji-a');
+t('col_facebook: hanya postingan memuat kata kunci yang masuk', count($res) === 1 && $res[0]['origin'] === 'Facebook' && $res[0]['media'] === 'Kemenperin RI' && str_contains($res[0]['snippet'], '(suka 120, komentar 7)'), json_encode($res));
+t('Halaman publik tanpa izin dicatat, tidak menggagalkan Run', count(array_filter($fbLog, fn($l) => str_contains($l, 'media.uji gagal'))) === 1 && count(array_filter($fbLog, fn($l) => str_contains($l, 'Page Public Content Access'))) >= 1, implode(' | ', $fbLog));
+t('nama Halaman tak dikenal dicatat', count(array_filter($fbLog, fn($l) => str_contains($l, 'tidak dikenali'))) === 1);
+t('ID postingan dicatat untuk crawl komentar', fb_post_id('https://www.facebook.com/kemenperin.ri/posts/111') === '9_111');
+$r = fb_comments('9_111', 'https://www.facebook.com/kemenperin.ri/posts/111');
+t('fb_comments mengambil komentar + jumlah total', count($r['comments']) === 2 && ($r['stats']['comments'] ?? 0) === 2 && $r['comments'][0]['username'] === 'Dewi', json_encode($r));
+$fbA = $mk('https://www.facebook.com/kemenperin.ri/posts/111', 'Facebook'); $fbB = $mk('https://www.facebook.com/lain/posts/999', 'Facebook');
+comments_enqueue('uji-a', [$fbA, $fbB], 'admin'); x("UPDATE comment_jobs SET status='running' WHERE source_id IN (?,?)", [$fbA, $fbB]);
+$jobs = q('SELECT * FROM comment_jobs WHERE source_id IN (?,?) ORDER BY source_id', [$fbA, $fbB]); $rest = fb_run_group($jobs);
+t('fb_run_group: ID dikenal dikerjakan API, ID tak dikenal diserahkan ke browser', count($rest) === 1 && (int)$rest[0]['source_id'] === $fbB && (int)one('SELECT COUNT(*) n FROM source_comments WHERE source_id=?', [$fbA])['n'] === 2);
+$GLOBALS['FB_HTTP'] = fn(string $url): array => [400, json_encode(['error' => ['message' => 'Unsupported get request', 'code' => 100]]), ''];
+$err = ''; try { col_facebook(settings(), function ($m) {}, 'uji-a'); } catch (Throwable $e) { $err = $e->getMessage(); }
+t('semua Halaman gagal → Run melaporkan kegagalan', str_contains($err, 'semua Halaman gagal'), $err);
+t('fb_ping memakai token', json_decode((($GLOBALS['FB_HTTP'] = fn($u) => [200, '{"id":"9","name":"Uji"}', ''])('x'))[1], true)['name'] === 'Uji' && fb_ping()[0] === 200);
 
 echo "[Penjadwal]\n";
 t('sched_clean membuang jam rusak & membatasi nilai', sched_clean('project_schedule', ['on' => 1, 'times' => ['08:00', '25:00', 'x', '08:00', '16:30'], 'days' => 99])['times'] === ['08:00', '16:30'] && sched_clean('project_schedule', ['days' => 99])['days'] === 30);

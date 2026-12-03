@@ -38,7 +38,8 @@ function projects(bool $reload = false): array { // $reload=true: baca ulang pro
             $kw = $lst($g['keywords'] ?? []); if (!$kw) continue;
             $grps[] = ['key' => (string)$g['key'], 'label' => (string)($g['label'] ?? $g['key']), 'keywords' => $kw];
         }
-        $c[$slug] = ['slug' => $slug, 'name' => (string)($j['name'] ?? $slug), 'title' => (string)($j['title'] ?? $j['name'] ?? $slug), 'subtitle' => (string)($j['subtitle'] ?? ''), 'subjects' => $subs, 'groups' => $grps, 'youtube' => ['channels' => array_slice($lst(is_array($j['youtube'] ?? null) ? ($j['youtube']['channels'] ?? []) : []), 0, 10)]];
+        $c[$slug] = ['slug' => $slug, 'name' => (string)($j['name'] ?? $slug), 'title' => (string)($j['title'] ?? $j['name'] ?? $slug), 'subtitle' => (string)($j['subtitle'] ?? ''), 'subjects' => $subs, 'groups' => $grps, 'youtube' => ['channels' => array_slice($lst(is_array($j['youtube'] ?? null) ? ($j['youtube']['channels'] ?? []) : []), 0, 10)],
+                  'facebook' => ['pages' => array_slice($lst(is_array($j['facebook'] ?? null) ? ($j['facebook']['pages'] ?? []) : []), 0, 20)]];
     }
     return $c;
 }
@@ -133,8 +134,10 @@ function project_run_queue(string $slug, array $s, ?array $win, callable $L): ar
     return [
         ['pj_kw', 'Project: kata kunci (media online)', true, true, '', 0, fn() => col_project($s, $L, $slug), 'online', false],
         ['pj_ig', 'Project: hashtag Instagram (Graph API)', true, ig_ready(), 'INSTAGRAM_ACCESS_TOKEN kosong', 0, fn() => col_instagram($s, $L, $slug), 'social', true], // Meta: recent_media hanya 24 jam terakhir
+        ['pj_th', 'Project: Threads (Threads API)', true, function_exists('th_ready') && th_ready(), 'THREADS_ACCESS_TOKEN kosong', 0, fn() => col_threads($s, $L, $slug), 'social', false],
         ['pj_ai', 'Project: media sosial via AI web search (hashtag + kata kunci)', true, ai_has_key(), 'OPENAI_API_KEY/GEMINI_API_KEY kosong', 0, fn() => col_project_social($slug, $win, $L), 'social', false],
         ['pj_yt', 'Project: YouTube (Data API v3)', true, function_exists('yt_ready') && yt_ready(), 'YOUTUBE_API_KEY kosong', 0, fn() => col_youtube($s, $L, $slug), 'social', false],
+        ['pj_fb', 'Project: Facebook Halaman (Graph API)', true, function_exists('fb_ready') && fb_ready(), 'FACEBOOK_ACCESS_TOKEN kosong', 0, fn() => col_facebook($s, $L, $slug), 'social', false],
         ['pj_scrape', 'Project: Threads, Facebook, TikTok & X via browser (tanpa API, tidak resmi)', true, function_exists('social_crawl_ready') && social_crawl_ready(), 'sesi login Threads/Facebook/TikTok/X belum dipasang atau Python tidak bisa dijalankan (php cron.php social check)', 0, fn() => col_project_scrape($slug, $win, $L), 'social', false],
     ];
 }

@@ -92,6 +92,7 @@ function sched_tick(?int $now = null): array {
     sched_schema(); sched_beat(); $log = [];
     $lock = @fopen(DATA . '/sched.lock', 'c'); if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) return ['tick lain sedang berjalan'];
     try {
+        if (function_exists('th_ready') && th_ready()) { $age = th_refresh_age_days(); if ($age === null || $age >= 7) { try { $log[] = th_refresh_token() ? 'token Threads diperpanjang' : 'token Threads belum bisa diperpanjang (dicoba lagi nanti)'; } catch (Throwable $e) { $log[] = 'token Threads: ' . $e->getMessage(); } } }
         x("DELETE FROM sched_log WHERE started_at<?", [gmdate(FMT, time() - 45 * 86400)]);
         x("UPDATE sched_log SET status='error', note='terhenti sebelum selesai', finished_at=? WHERE status='running' AND started_at<?", [now_utc(), gmdate(FMT, time() - 7200)]);
         $pc = sched_get('project_schedule');

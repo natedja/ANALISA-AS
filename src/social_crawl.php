@@ -130,6 +130,8 @@ function col_project_scrape(string $slug, ?array $win, callable $L): array {
     $sess = social_crawl_sessions(); $have = array_keys(array_filter($sess, fn($v) => $v !== null));
     foreach ($sess as $k => $age) if ($age === null) $L('  ' . SOCIAL_CRAWL_PLATFORMS[$k] . ': sesi login belum dipasang, dilewati (lihat README: Crawling Threads, Facebook, TikTok & X)');
     elseif ($age > 30) $L('  ' . SOCIAL_CRAWL_PLATFORMS[$k] . ": sesi berumur $age hari, mungkin kedaluwarsa (buat ulang dengan --login bila gagal)");
+    if (function_exists('th_ready') && th_ready() && env('THREADS_SCRAPE_ALSO', '0') !== '1' && in_array('threads', $have, true) && !(function_exists('th_perm_denied') && th_perm_denied())) { $have = array_values(array_diff($have, ['threads'])); $L('  Threads: memakai Threads API (browser dilewati; isi THREADS_SCRAPE_ALSO=1 di .env untuk tetap memakai browser juga)'); }
+    if (function_exists('th_perm_denied') && th_ready() && th_perm_denied() && in_array('threads', $have, true)) $L('  Threads: API menolak (izin belum disetujui Meta), memakai browser sebagai cadangan');
     if (!$have) return []; // tidak ada sesi: sudah dicatat di atas
     $jobs = social_crawl_jobs($slug, $have); if (!$jobs) { $L('  tidak ada kata kunci untuk dicari'); return []; }
     $lock = social_crawl_lock(); if (!$lock) throw new RuntimeException('Crawler Threads/Facebook/TikTok/X sedang berjalan untuk permintaan lain; coba lagi nanti');

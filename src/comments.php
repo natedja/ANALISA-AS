@@ -6,6 +6,8 @@
  *  Pekerja dijalankan langsung setelah permintaan web (bila proc_open tersedia) dan/atau lewat cron: php cron.php comments.
  *  Komentar melekat pada sumber (postingan), jadi otomatis terlihat di semua project yang memuat postingan itu. */
 require_once __DIR__ . '/youtube.php'; // YouTube: komentar lewat Data API v3 (tanpa browser)
+require_once __DIR__ . '/threads.php'; // Threads: pencarian + balasan lewat Threads API (cadangan: browser)
+require_once __DIR__ . '/facebook.php'; // Facebook: postingan Halaman + komentar lewat Graph API (cadangan: browser)
 const COMMENTS_MAX_PER_REQUEST = 500; // maks. postingan per sekali kirim (dashboard mengirim berkelompok)
 const COMMENTS_MAX_QUEUE = 3000;      // maks. postingan menunggu di antrian (semua project)
 const COMMENTS_BATCH = 10;            // postingan per satu kali menjalankan browser
@@ -160,6 +162,8 @@ function comments_run_batch(array $jobs, bool &$queueFull = false): string {
     $errs = [];
     foreach ($by as $pf => $g) if ($g) {
         if ($pf === 'YouTube') { yt_run_group($g); continue; } // API resmi: tanpa browser, tidak ikut antrian browser
+        if ($pf === 'Threads' && function_exists('th_run_group')) { $g = th_run_group($g); if (!$g) continue; } // API resmi dulu; sisanya (ID tidak diketahui / ditolak) lewat browser
+        if ($pf === 'Facebook' && function_exists('fb_run_group')) { $g = fb_run_group($g); if (!$g) continue; } // API resmi dulu (postingan Halaman terdaftar); sisanya lewat browser
         if ($queueFull) { foreach ($g as $j) comments_finish_job($j, ['status' => 'deferred']); continue; }
         $e = comments_run_group($g, $pf === 'Instagram' ? comments_cmd() : comments_cmd_threads(), $queueFull); if ($e !== '') $errs[] = $e; }
     return implode(' | ', $errs);

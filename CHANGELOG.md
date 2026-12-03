@@ -4,6 +4,122 @@ Catatan setiap perubahan kode. **Aturan:** setiap update menambah satu entri bar
 
 ---
 
+## 2026-12-03 (malam) — Facebook lewat Graph API (Halaman) + appsecret_proof
+
+### Ringkasan
+- **Facebook via API resmi:** langkah baru *Project: Facebook Halaman (Graph API)* pada Run project. Membaca postingan Halaman yang didaftarkan di `projects/<slug>/project.json` (`"facebook": {"pages": ["username", "https://www.facebook.com/nama", "123456"]}`, maks. 20). Postingan yang teksnya memuat kata kunci subjek masuk sebagai platform Facebook (suka = total reaksi, komentar = jumlah komentar), sama seperti kanal YouTube.
+- **Komentar Facebook via API:** crawl komentar memakai `/{post-id}/comments` untuk postingan yang ID-nya dicatat saat pembacaan Halaman (tabel `fb_posts`). Postingan lain (hasil browser/AI) tetap dikerjakan crawler browser.
+- **Browser Facebook tidak diubah:** pencarian kata kunci Facebook lewat browser tetap berjalan (API tidak punya pencarian kata kunci).
+- **appsecret_proof:** isi `META_APP_SECRET` di `.env` (atau Pengaturan → API key) → semua panggilan Instagram dan Facebook membawa `appsecret_proof`. Memperbaiki error Run "API calls from the server require an appsecret_proof argument (kode 100)". Threads API tidak memakainya.
+- **Pengaturan:** field `FACEBOOK_ACCESS_TOKEN` dan `META_APP_SECRET`; baris *Facebook Graph API (Halaman)* di Koneksi layanan dengan tombol *Uji* (ikut *Uji semua*).
+
+### Perlu diketahui (jujur)
+- **Belum dicoba dengan token asli.** Bentuk jawaban Meta ditiru dari dokumentasi; tes memakai HTTP palsu.
+- **Halaman publik orang lain butuh Page Public Content Access** (App Review). Tanpa itu Meta menolak dengan kode 10 dan Halaman tersebut dicatat gagal di log (Run tidak berhenti). Halaman yang Anda kelola bisa dibaca dengan token yang punya `pages_read_engagement` / `pages_show_list`.
+- **Token harus token pengguna/Halaman Facebook**, bukan token Threads. `INSTAGRAM_ACCESS_TOKEN` hanya cocok bila dibuat lewat Facebook Login dengan izin Halaman.
+- Facebook tidak punya pencarian kata kunci lewat API: yang dibaca hanya Halaman yang Anda daftarkan, lalu disaring dengan kata kunci project.
+- Nama Halaman di `project.json` harus diisi manual di server (belum ada kolom di layar project).
+- Tabel baru `fb_posts` dibuat otomatis.
+
+### File berubah
+| File | Perubahan |
+|---|---|
+| `src/instagram.php` | `meta_proof_params()`; `appsecret_proof` pada `ig_get` dan `ig_ping` |
+| `src/comments.php` | memuat `facebook.php`; komentar Facebook memakai API dulu, sisanya browser |
+| `src/projects.php` | membaca `facebook.pages`; langkah antrian `pj_fb` |
+| `src/config.php` | `FACEBOOK_ACCESS_TOKEN`, `META_APP_SECRET`; baris koneksi Facebook |
+| `public/api.php` | uji koneksi `facebook` |
+| `public/index.html` | field `FACEBOOK_ACCESS_TOKEN` dan `META_APP_SECRET` di Pengaturan |
+| `tools/tests/test_features.php` | bagian tes Facebook API |
+| `.env.example`, `README.md`, `CHANGELOG.md` | dokumentasi |
+
+### File ditambah
+| File | Isi |
+|---|---|
+| `src/facebook.php` | klien Graph API Halaman: postingan, komentar, uji koneksi, `col_facebook`, `fb_run_group` |
+
+### Deploy
+1. Unggah semua file di atas (termasuk `src/facebook.php` yang baru, **jangan lupa**; tanpa itu muncul "Gagal memuat").
+2. Isi token di Pengaturan (atau `.env`): `FACEBOOK_ACCESS_TOKEN`, dan `META_APP_SECRET` bila Meta mewajibkan appsecret_proof.
+3. Tambahkan Halaman di `projects/<slug>/project.json`, lalu jalankan Run project.
+
+---
+
+## 2026-12-03 (sore) — Threads: otomatis pakai browser bila izin API ditolak Meta
+
+### Ringkasan
+- Bila pencarian Threads API ditolak Meta karena izin `threads_keyword_search` belum disetujui (HTTP 403, kode 10/200/283), Run project kini **memasang penanda** dan langkah *Threads, Facebook, TikTok & X via browser* **tetap mengerjakan Threads pada Run itu juga**. Tidak perlu lagi mengisi `THREADS_SCRAPE_ALSO=1`.
+- Penanda dihapus otomatis begitu satu pencarian API berhasil (izin sudah disetujui), sehingga browser Threads berhenti dipakai kembali tanpa perubahan apa pun.
+- Pesan log menjelaskan keadaan: "izin ... belum disetujui (Run ini memakai browser untuk Threads)".
+
+### Perlu diketahui (jujur)
+- Browser tetap butuh sesi login Threads terpasang; tanpa sesi, Threads dilewati dan dicatat di log.
+- Karena pencarian API dicoba dulu di tiap Run, satu kueri (dari kuota mingguan) terpakai per Run selama izin belum disetujui.
+- Crawl komentar Threads sudah otomatis jatuh ke browser bila API menolak (tidak berubah).
+- Penanda disimpan di tabel `settings` (kunci `th_perm_denied`), tanpa migrasi.
+
+### File berubah
+| File | Perubahan |
+|---|---|
+| `src/threads.php` | Fungsi `th_perm_denied()`; `col_threads` memasang/menghapus penanda; pesan log |
+| `src/social_crawl.php` | Threads tidak dilewati bila penanda terpasang; catatan log cadangan browser |
+| `tools/tests/test_features.php` | Tes penanda izin ditolak / dihapus |
+| `CHANGELOG.md` | Entri ini |
+
+### File ditambah
+Tidak ada.
+
+### Deploy
+Unggah 3 file kode di atas (tidak perlu migrasi dan tidak perlu restart).
+
+---
+
+## 2026-12-03 — Threads lewat Threads API resmi (pencarian + balasan), cadangan browser
+
+### Ringkasan
+- **Pencarian Threads via API:** Run project dan jadwal project kini mencari postingan Threads lewat `keyword_search` (kata kunci dan topic tag subjek) memakai token Threads. Postingan masuk sebagai platform Threads seperti biasa (ikut grafik, daftar, Top isu, rangkuman).
+- **Balasan (komentar) via API:** crawl komentar Threads memakai `/{id}/conversation`. ID postingan dicatat saat pencarian; postingan yang ID-nya tidak diketahui (mis. hasil AI search/browser) atau yang ditolak API otomatis dikerjakan crawler browser lama.
+- **Browser Threads dilewati** bila token terisi (agar tidak dobel dan tidak memakai sesi login); `THREADS_SCRAPE_ALSO=1` untuk tetap memakainya.
+- **Token:** `THREADS_ACCESS_TOKEN` (field baru di Pengaturan → API key, tombol *Uji*). Berlaku 60 hari, diperpanjang otomatis seminggu sekali oleh `cron.php tick`.
+- **Kuota:** ± 500 kueri pencarian per 7 hari (angka dari sumber pihak ketiga); dicatat dan dibatasi `THREADS_WEEKLY_QUERIES` (450). Per Run project: sampai 6 kata kunci + 2 tag per subjek × 2 halaman.
+
+- **Revisi (siang): uji koneksi & hak akses.** Baris **Instagram Graph API** ditambahkan ke "Koneksi layanan" (tombol *Uji*); hasil uji kini menampilkan nama akun bila berhasil dan pesan error dari Meta/Google bila gagal. Tombol **Uji semua** menguji semua API/token yang terisi (OpenAI, Gemini, GNews, NewsAPI, SerpApi, Instagram, Threads, YouTube, Firecrawl, Telegram, ING Studio). `INSTAGRAM_ACCESS_TOKEN` dan `INSTAGRAM_ACCOUNT_ID` kini terdaftar sehingga bisa disimpan dari Pengaturan (sebelumnya hanya lewat `.env`). Panel **API key & model** dan **Koneksi layanan** serta rutenya (`/keys`, `/connections/*/test`) kini **hanya untuk administrator utama** (ditolak server 403 untuk admin lain/user); tanpa `ADMIN_PASSWORD` (tanpa login) tetap terbuka seperti sebelumnya.
+
+Diuji dengan HTTP palsu (`tools/tests/test_features.php`, bagian Threads API) dan semua tes lama.
+
+### Perlu diketahui (jujur)
+- **Belum dicoba dengan token asli.** Bentuk jawaban Meta ditiru dari dokumentasi; kolom suka/balasan pada hasil pencarian belum pasti disediakan (jika Meta menolak, kode otomatis mengulang tanpa kolom itu dan angka suka tidak tampil).
+- **Token Instagram tidak bisa dipakai di Threads.** Perlu token Threads dari aplikasi Meta yang sama (use case "Access the Threads API", akun Threads sebagai tester).
+- **Izin `threads_keyword_search` dan `threads_read_replies` butuh App Review** untuk membaca postingan publik orang lain. Sebelum disetujui pencarian hanya menjangkau postingan akun tester sendiri, dan balasan mungkin hanya untuk postingan milik sendiri; postingan lain tetap jatuh ke crawler browser.
+- Kata kunci yang dianggap sensitif oleh Meta mengembalikan hasil kosong.
+- Tabel baru `th_posts`, `th_calls` dibuat otomatis; cadangkan `data/` sebelum deploy.
+
+### File berubah
+| File | Perubahan |
+|---|---|
+| `src/comments.php` | Crawl balasan Threads lewat API dulu, sisanya ke browser |
+| `src/projects.php` | Langkah antrian `pj_th` |
+| `src/social_crawl.php` | Browser Threads dilewati bila API aktif |
+| `src/scheduler.php` | Perpanjang token Threads mingguan |
+| `src/config.php` | Koneksi Threads & Instagram, `THREADS_ACCESS_TOKEN`/`INSTAGRAM_*` bisa diatur dari Pengaturan |
+| `public/api.php` | Uji koneksi Threads, detail hasil uji, API key & koneksi khusus administrator utama |
+| `public/index.html` | Field token Threads, tombol Uji semua, panel API key & koneksi khusus administrator utama |
+| `tools/tests/test_features.php` | Tes Threads API |
+| `.env.example`, `README.md`, `CHANGELOG.md` | Variabel, catatan, entri ini |
+
+### File ditambah
+| File | Isi |
+|---|---|
+| `src/threads.php` | Klien Threads API: pencarian, balasan, kuota, perpanjang token |
+
+### Langkah deploy
+1. Cadangkan `data/`, unggah file di atas.
+2. Meta for Developers (aplikasi yang sama dengan Instagram): tambah use case Threads, izin `threads_basic`, `threads_keyword_search`, `threads_read_replies`; tambahkan akun Threads sebagai Threads tester dan terima undangannya di Threads; Generate token.
+3. Isi token di Pengaturan → API key → "Threads API access token", tekan *Uji*.
+4. Pastikan cron `tick` berjalan (perpanjang token otomatis).
+
+---
+
 ## 2026-12-02 — YouTube API v3, hapus massal, rangkuman isu, jadwal crawling project & komentar
 
 ### Ringkasan

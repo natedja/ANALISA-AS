@@ -10,6 +10,10 @@ const IG_PAGE_SIZE = 50;        // batas per halaman recent_media
 const IG_FIELDS = 'id,caption,media_type,permalink,timestamp,like_count,comments_count';
 
 function ig_base(): string { return 'https://graph.facebook.com/' . (env('INSTAGRAM_GRAPH_VERSION', 'v23.0')); }
+/** appsecret_proof (HMAC-SHA256 token dengan App Secret) — wajib bila aplikasi Meta menyalakan "Require App Secret". Kosong bila META_APP_SECRET tidak diisi. */
+function meta_proof_params(string $token): array {
+    $sec = env('META_APP_SECRET'); return ($sec !== '' && $token !== '') ? ['appsecret_proof' => hash_hmac('sha256', $token, $sec)] : [];
+}
 function ig_ready(): bool { return env('INSTAGRAM_ACCESS_TOKEN') !== ''; }
 function ig_schema(): void {
     static $done = false; if ($done) return;
@@ -28,7 +32,7 @@ function ig_call(string $url): array {
     return $j;
 }
 function ig_get(string $path, array $params): array {
-    return ig_call(ig_base() . $path . '?' . http_build_query($params + ['access_token' => env('INSTAGRAM_ACCESS_TOKEN')]));
+    return ig_call(ig_base() . $path . '?' . http_build_query($params + ['access_token' => env('INSTAGRAM_ACCESS_TOKEN')] + meta_proof_params(env('INSTAGRAM_ACCESS_TOKEN'))));
 }
 /** Cari akun profesional Instagram lewat me/accounts (akun pertama yang terhubung ke Halaman Facebook) dan simpan sebagai cache. */
 function ig_discover_account(): string {
@@ -163,7 +167,7 @@ function col_instagram(array $s, callable $L, ?string $only = null): array {
 function ig_ping(): array {
     if (!ig_ready()) return [0, '', 'INSTAGRAM_ACCESS_TOKEN belum diisi di .env'];
     try { $id = ig_acc_checked(function ($m) {}); } catch (Throwable $e) { return [0, '', $e->getMessage()]; }
-    return http('GET', ig_base() . "/$id?" . http_build_query(['fields' => 'id,username', 'access_token' => env('INSTAGRAM_ACCESS_TOKEN')]), ['timeout' => 30]);
+    return http('GET', ig_base() . "/$id?" . http_build_query(['fields' => 'id,username', 'access_token' => env('INSTAGRAM_ACCESS_TOKEN')] + meta_proof_params(env('INSTAGRAM_ACCESS_TOKEN'))), ['timeout' => 30]);
 }
 /** Cek mandiri lewat CLI (php cron.php instagram): akun, hashtag project, ID hashtag, dan jumlah postingan terbaru — tanpa menyimpan apa pun ke tabel sources. */
 function ig_check(): array {

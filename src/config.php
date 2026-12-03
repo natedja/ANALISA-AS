@@ -35,6 +35,9 @@ function connections(): array {
         ['id'=>'news','label'=>'GNews','note'=>'Pencarian berita Indonesia','vars'=>'GNEWS_API_KEY','ok'=>$n!==''],
         ['id'=>'newsapi','label'=>'NewsAPI.org','note'=>'Headline Indonesia + artikel media Indonesia pilihan','vars'=>'NEWSAPI_KEY','ok'=>env('NEWSAPI_KEY')!==''],
         ['id'=>'serpapi','label'=>'SerpApi (Google Trends)','note'=>'Tren pencarian nasional / per provinsi','vars'=>'SERPAPI_KEY','ok'=>env('SERPAPI_KEY')!==''],
+        ['id'=>'instagram','label'=>'Instagram Graph API','note'=>'Crawling hashtag project (token Instagram/Facebook Login; bukan token Threads)','vars'=>'INSTAGRAM_ACCESS_TOKEN','ok'=>env('INSTAGRAM_ACCESS_TOKEN')!==''],
+        ['id'=>'facebook','label'=>'Facebook Graph API (Halaman)','note'=>'Postingan + komentar Halaman terdaftar per project (project.json → facebook.pages). Halaman publik orang lain butuh Page Public Content Access','vars'=>'FACEBOOK_ACCESS_TOKEN (cadangan: INSTAGRAM_ACCESS_TOKEN)','ok'=>env('FACEBOOK_ACCESS_TOKEN')!==''||env('INSTAGRAM_ACCESS_TOKEN')!==''],
+        ['id'=>'threads','label'=>'Threads API','note'=>'Pencarian postingan + balasan Threads (token Threads, bukan token Instagram; kuota ± 500 kueri/7 hari)','vars'=>'THREADS_ACCESS_TOKEN','ok'=>env('THREADS_ACCESS_TOKEN')!==''],
         ['id'=>'youtube','label'=>'YouTube Data API v3','note'=>'Crawling video + komentar YouTube untuk project (kuota 10.000 unit/hari)','vars'=>'YOUTUBE_API_KEY','ok'=>env('YOUTUBE_API_KEY')!==''],
         ['id'=>'firecrawl','label'=>'Firecrawl','note'=>'Ekstraksi teks artikel (tanpa key: scraper sederhana)','vars'=>'FIRECRAWL_API_KEY','ok'=>env('FIRECRAWL_API_KEY')!==''],
         ['id'=>'telegram','label'=>'Telegram','note'=>'Kirim laporan ke chat/grup','vars'=>'TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID','ok'=>env('TELEGRAM_BOT_TOKEN')!==''&&env('TELEGRAM_CHAT_ID')!==''],
@@ -50,7 +53,7 @@ const ENV_MANAGED = [
     'AI_PROVIDER'=>['secret'=>false,'group'=>'ai'], 'GEMINI_API_KEY'=>['secret'=>true,'group'=>'ai'], 'OPENAI_API_KEY'=>['secret'=>true,'group'=>'ai'],
     'GEMINI_MODEL_FAST'=>['secret'=>false,'group'=>'ai'], 'GEMINI_MODEL_SUMMARY'=>['secret'=>false,'group'=>'ai'], 'GEMINI_MODEL_SEARCH'=>['secret'=>false,'group'=>'ai'],
     'OPENAI_MODEL_FAST'=>['secret'=>false,'group'=>'ai'], 'OPENAI_MODEL_SUMMARY'=>['secret'=>false,'group'=>'ai'], 'OPENAI_MODEL_SEARCH'=>['secret'=>false,'group'=>'ai'],
-    'GNEWS_API_KEY'=>['secret'=>true,'group'=>'news'], 'NEWSAPI_KEY'=>['secret'=>true,'group'=>'news'], 'SERPAPI_KEY'=>['secret'=>true,'group'=>'news'], 'FIRECRAWL_API_KEY'=>['secret'=>true,'group'=>'news'], 'YOUTUBE_API_KEY'=>['secret'=>true,'group'=>'news'],
+    'GNEWS_API_KEY'=>['secret'=>true,'group'=>'news'], 'NEWSAPI_KEY'=>['secret'=>true,'group'=>'news'], 'SERPAPI_KEY'=>['secret'=>true,'group'=>'news'], 'FIRECRAWL_API_KEY'=>['secret'=>true,'group'=>'news'], 'YOUTUBE_API_KEY'=>['secret'=>true,'group'=>'news'], 'THREADS_ACCESS_TOKEN'=>['secret'=>true,'group'=>'news'], 'FACEBOOK_ACCESS_TOKEN'=>['secret'=>true,'group'=>'news'], 'META_APP_SECRET'=>['secret'=>true,'group'=>'news'], 'INSTAGRAM_ACCESS_TOKEN'=>['secret'=>true,'group'=>'news'], 'INSTAGRAM_ACCOUNT_ID'=>['secret'=>false,'group'=>'news'],
     'TELEGRAM_BOT_TOKEN'=>['secret'=>true,'group'=>'notif'], 'TELEGRAM_CHAT_ID'=>['secret'=>false,'group'=>'notif'], 'REPORT_WEBHOOK_URL'=>['secret'=>true,'group'=>'notif'],
 ];
 /** Tulis/ubah variabel di file .env (komentar & baris lain dipertahankan). Nilai kosong = baris dikosongkan. */
