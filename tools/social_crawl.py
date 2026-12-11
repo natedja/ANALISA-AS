@@ -67,8 +67,18 @@ PLATFORMS = {
         "hosts": {"x.com", "www.x.com", "twitter.com", "www.twitter.com", "mobile.twitter.com"},
     },
 }
-SCROLLS = 4              # gulir ke bawah untuk memuat lebih banyak hasil
-SCROLL_WAIT_MS = 1800
+def _env_int(name: str, default: int, lo: int, hi: int) -> int:
+    try:
+        v = int(float((os.environ.get(name) or "").strip() or default))
+    except ValueError:
+        v = default
+    return max(lo, min(hi, v))
+
+
+# Dapat diubah dari Pengaturan → Crawling (diteruskan lewat env oleh PHP)
+SCROLLS = _env_int("SOCIAL_SCROLLS", 4, 1, 60)                    # gulir ke bawah pada pencarian untuk memuat lebih banyak hasil
+SCROLL_WAIT_MS = _env_int("SOCIAL_SCROLL_WAIT_MS", 1800, 300, 15000)  # jeda tiap gulir: makin lama makin lengkap, makin lambat
+SCROLL_PX = _env_int("SOCIAL_SCROLL_PX", 2200, 400, 6000)          # jarak sekali gulir (piksel)
 PAGE_WAIT_MS = 2500      # jeda awal setelah halaman dimuat
 RESULT_WAIT_MS = 12000   # lalu tunggu sampai tautan postingan benar-benar muncul (maksimal)
 DELAY_BETWEEN = (4.0, 9.0)  # jeda acak antar pencarian (detik): jangan membanjiri platform
@@ -691,7 +701,7 @@ async def search_one(ctx, platform: str, term: str, limit: int) -> tuple[str, li
             if len(items_from_raw(raw, platform, limit)) >= limit:
                 break
             if i < SCROLLS:
-                await page.mouse.wheel(0, 2200)
+                await page.mouse.wheel(0, int(2200 * SCROLL_PX / 2200))
                 await page.wait_for_timeout(SCROLL_WAIT_MS)
         items = items_from_raw(raw, platform, limit)
         if PROBE or not items:
@@ -705,7 +715,7 @@ async def search_one(ctx, platform: str, term: str, limit: int) -> tuple[str, li
         await page.close()
 
 
-COMMENT_SCROLLS = 8
+COMMENT_SCROLLS = _env_int("SOCIAL_COMMENT_SCROLLS", 8, 1, 80)   # gulir saat membaca komentar satu postingan
 COMMENT_LIMIT = 300
 JS_THREADS_ID = re.compile(r"/post/([A-Za-z0-9_-]+)")
 
@@ -760,7 +770,7 @@ async def threads_post_comments(ctx, url: str) -> tuple[str, list[dict], str]:
             if len(comments_from_raw(raw, main_id)) >= COMMENT_LIMIT:
                 break
             if i < COMMENT_SCROLLS:
-                await page.mouse.wheel(0, 2400)
+                await page.mouse.wheel(0, int(2400 * SCROLL_PX / 2200))
                 await page.wait_for_timeout(SCROLL_WAIT_MS)
         found_main = any(JS_THREADS_ID.search(r.get("path", "")) and JS_THREADS_ID.search(r["path"]).group(1) == main_id for r in raw)
         cms = comments_from_raw(raw, main_id)
@@ -861,7 +871,7 @@ async def facebook_post_comments(ctx, url: str) -> tuple[str, list[dict], str]:
             if len(fb_comments_from_raw(raw)) >= FB_COMMENT_LIMIT:
                 break
             if i < COMMENT_SCROLLS:
-                await page.mouse.wheel(0, 2200)
+                await page.mouse.wheel(0, int(2200 * SCROLL_PX / 2200))
                 await page.wait_for_timeout(SCROLL_WAIT_MS)
         cms = fb_comments_from_raw(raw)
         loaded = await page.evaluate("() => document.querySelectorAll('[role=\"article\"], [role=\"main\"]').length")
@@ -981,7 +991,7 @@ async def tiktok_post_comments(ctx, url: str) -> tuple[str, list[dict], str, dic
                     await page.evaluate("() => { const l = document.querySelectorAll('[data-e2e=\"comment-level-1\"]'); if (l.length) l[l.length - 1].scrollIntoView({block: 'end'}); }")
                 except Exception:  # noqa: BLE001
                     pass
-                await page.mouse.wheel(0, 1800)
+                await page.mouse.wheel(0, int(1800 * SCROLL_PX / 2200))
                 await page.wait_for_timeout(SCROLL_WAIT_MS)
         cms = tiktok_comments_from_raw(raw, vid)
         loaded = bool(stats) or await page.evaluate("() => document.querySelectorAll('[data-e2e=\"comment-level-1\"], [data-e2e=\"browse-video-desc\"], [data-e2e=\"video-desc\"], video').length") > 0
@@ -1132,7 +1142,7 @@ async def x_post_comments(ctx, url: str) -> tuple[str, list[dict], str, dict]:
             if res.get("stopped") or len(x_comments_from_raw(raw, main_id)) >= X_COMMENT_LIMIT:
                 break
             if i < COMMENT_SCROLLS:
-                await page.mouse.wheel(0, 1800)
+                await page.mouse.wheel(0, int(1800 * SCROLL_PX / 2200))
                 await page.wait_for_timeout(SCROLL_WAIT_MS)
         cms = x_comments_from_raw(raw, main_id)
         c = x_counts(main_aria)
@@ -1179,6 +1189,31 @@ def tiktok_engine():
             _WARNED_PYDOLL = True
         return None
     return tp
+
+
+def facebook_engine():
+    """Modul facebook_pydoll bila pencarian Facebook dikerjakan Pydoll (bawaan, Chrome non-headless di layar virtual TikTok); None = Playwright
+    (FACEBOOK_ENGINE=playwright, bukan Linux, atau Pydoll belum terpasang). Komentar Facebook tetap Playwright."""
+    try:
+        if HERE not in sys.path:
+            sys.path.insert(0, HERE)
+        sys.modules.setdefault("social_crawl", sys.modules[__name__])
+        import facebook_pydoll as fp
+    except ImportError as e:   # fcntl tidak ada di Windows
+        log("facebook: mesin Pydoll tidak bisa dimuat:", e)
+        return None
+    if not fp.engine_wanted():
+        return None
+    if not fp.tp.pydoll_available():
+        global _WARNED_FB_PYDOLL
+        if not _WARNED_FB_PYDOLL:
+            log("facebook: Pydoll belum terpasang (pip install -r tools/requirements.txt); sementara memakai Playwright")
+            _WARNED_FB_PYDOLL = True
+        return None
+    return fp
+
+
+_WARNED_FB_PYDOLL = False
 
 
 async def settle_desktop() -> None:
@@ -1256,7 +1291,7 @@ class Browsers:
 
     def __init__(self, session_dir: str, deadline: float):
         self.sdir, self.deadline = session_dir, deadline
-        self._pw = self._browser = self._tt = None
+        self._pw = self._browser = self._tt = self._fb = None
         self._ctxs: dict = {}
 
     async def _close_tiktok(self) -> None:
@@ -1268,6 +1303,16 @@ class Browsers:
             await tt.close()
         except Exception as e:  # noqa: BLE001
             log("gagal menutup browser TikTok:", type(e).__name__)
+
+    async def _close_facebook(self) -> None:
+        """Tutup Chrome Facebook (Pydoll) sebelum browser lain dinyalakan: hanya satu browser pada satu waktu."""
+        if self._fb is None:
+            return
+        fb, self._fb = self._fb, None
+        try:
+            await fb.close()
+        except Exception as e:  # noqa: BLE001
+            log("gagal menutup browser Facebook:", type(e).__name__)
 
     async def _close_playwright(self) -> None:
         browser, pw = self._browser, self._pw
@@ -1282,6 +1327,7 @@ class Browsers:
 
     async def context(self, platform: str):
         await self._close_tiktok()
+        await self._close_facebook()
         if self._browser is None:
             await settle_desktop()
             from playwright.async_api import async_playwright
@@ -1291,8 +1337,22 @@ class Browsers:
             self._ctxs[platform] = await self._browser.new_context(storage_state=os.path.join(self.sdir, f"{platform}.json"), locale="id-ID", timezone_id="Asia/Jakarta", viewport={"width": 1280, "height": 900}, user_agent=UA)
         return self._ctxs[platform]
 
+    async def facebook(self, engine):
+        await self._close_playwright()
+        await self._close_tiktok()
+        if self._fb is None:
+            fb = engine.Facebook(self.sdir, self.deadline)
+            try:
+                await fb.open()
+            except BaseException:
+                await fb.close()
+                raise
+            self._fb = fb
+        return self._fb
+
     async def tiktok(self, engine):
         await self._close_playwright()
+        await self._close_facebook()
         if self._tt is None:
             tt = engine.TikTok(self.sdir, self.deadline)
             try:
@@ -1310,6 +1370,7 @@ class Browsers:
                 await tt.close()
             except Exception as e:  # noqa: BLE001
                 log("gagal menutup browser TikTok:", type(e).__name__)
+        await self._close_facebook()
         await self._close_playwright()
 
 
@@ -1370,9 +1431,16 @@ async def run(cfg: dict) -> int:
         first = True
         # TikTok didahulukan dan mendapat jatah waktu sendiri, supaya pencariannya bisa menggulir jauh tanpa menghabiskan waktu platform lain
         jobs = sorted(jobs, key=lambda j: j.get("platform") != "tiktok")
+        # selain TikTok, platform bergiliran (Threads, Facebook, X, Threads, ...) supaya bila waktu habis setiap platform tetap kebagian, bukan satu platform menghabiskan semuanya
+        first_other = next((i for i, j in enumerate(jobs) if j.get("platform") != "tiktok"), len(jobs))
+        groups: dict[str, list] = {}
+        for j in jobs[first_other:]:
+            groups.setdefault(str(j.get("platform")), []).append(j)
+        mixed = [g[i] for i in range(max((len(g) for g in groups.values()), default=0)) for g in groups.values() if i < len(g)]
+        jobs = jobs[:first_other] + mixed
         tiktok_jobs = sum(j.get("platform") == "tiktok" for j in jobs)
         tiktok_budget = (deadline - time.time()) * (1.0 if tiktok_jobs == len(jobs) else 0.55)
-        for j in jobs:
+        for idx, j in enumerate(jobs):
             pf, term, jid = j.get("platform"), str(j.get("term") or ""), j.get("id")
             base = {"id": jid, "platform": pf, "term": term, "items": []}
             if pf not in PLATFORMS or not term:
@@ -1381,7 +1449,7 @@ async def run(cfg: dict) -> int:
                 emit(base | {"status": dead[pf][0], "error": dead[pf][1]}); continue
             if time.time() > deadline:
                 emit(base | {"status": "skipped_time", "error": "Batas waktu crawl tercapai"}); continue
-            engine = tiktok_engine() if pf == "tiktok" else None
+            engine = tiktok_engine() if pf == "tiktok" else facebook_engine() if pf == "facebook" else None
             sess = os.path.join(sdir, f"{pf}.json")
             if not (engine.has_session(sdir) if engine else os.path.isfile(sess)):
                 dead[pf] = ("session_missing", f"Berkas sesi {pf}.json belum ada di {sdir}")
@@ -1391,7 +1459,12 @@ async def run(cfg: dict) -> int:
             first = False
             limit = int(j.get("limit") or 15)
             try:
-                if engine:
+                if engine and pf == "facebook":
+                    left = max(1, sum(1 for k in jobs[idx:] if k.get("platform") != "tiktok"))
+                    share = max(30.0, (deadline - time.time() - 10) / left)
+                    fb = await browsers.facebook(engine)
+                    st, items, err = await fb.search(term, limit, min(share, engine.num("FACEBOOK_SEARCH_SECONDS", 120, 20, 900)))
+                elif engine:
                     tt = await browsers.tiktok(engine)
                     share = max(30.0, tiktok_budget / max(1, tiktok_jobs))
                     st, items, err = await tt.search(term, limit, min(share, engine.num("TIKTOK_SEARCH_SECONDS", 90, 20, 600)))

@@ -10,7 +10,7 @@ function social_crawl_dir(): string { return DATA . '/social_session'; }
 /** platform => umur berkas sesi (hari) atau null bila belum ada. */
 function social_crawl_sessions(): array {
     $o = []; foreach (SOCIAL_CRAWL_PLATFORMS as $k => $_) {
-        $files = [social_crawl_dir() . "/$k.json"]; if ($k === 'tiktok' && ($m = social_crawl_tiktok_marker()) !== null) $files[] = $m;
+        $files = [social_crawl_dir() . "/$k.json"]; if ($k === 'tiktok' && ($m = social_crawl_tiktok_marker()) !== null) $files[] = $m; if ($k === 'facebook' && ($m = social_crawl_facebook_marker()) !== null) $files[] = $m;
         $t = 0; foreach ($files as $f) { clearstatcache(true, $f); if (is_file($f)) $t = max($t, (int)filemtime($f)); }
         $o[$k] = $t ? max(0, (int)floor((time() - $t) / 86400)) : null;
     }
@@ -20,6 +20,11 @@ function social_crawl_sessions(): array {
 function social_crawl_tiktok_marker(): ?string {
     if (strtolower(env('TIKTOK_ENGINE', 'pydoll') ?: 'pydoll') !== 'pydoll') return null;
     return (env('TIKTOK_PROFILE_DIR') ?: (env('TIKTOK_DATA_DIR') ?: DATA) . '/tiktok_profile') . '/.analisaas_ready';
+}
+/** Facebook (mesin Pydoll) juga siap bila login dilakukan di profil Chrome Facebook lewat VNC lalu lolos `facebook_pydoll.py login-check`. */
+function social_crawl_facebook_marker(): ?string {
+    if (strtolower(env('FACEBOOK_ENGINE', 'pydoll') ?: 'pydoll') !== 'pydoll') return null;
+    return (env('FACEBOOK_PROFILE_DIR') ?: (env('TIKTOK_DATA_DIR') ?: DATA) . '/facebook_profile') . '/.analisaas_ready';
 }
 function social_crawl_ready(): bool { return comments_can_spawn() && count(array_filter(social_crawl_sessions(), fn($v) => $v !== null)) > 0; }
 function social_crawl_cmd(array $extra = []): array {
@@ -135,7 +140,7 @@ function col_project_scrape(string $slug, ?array $win, callable $L): array {
     if (!$have) return []; // tidak ada sesi: sudah dicatat di atas
     $jobs = social_crawl_jobs($slug, $have); if (!$jobs) { $L('  tidak ada kata kunci untuk dicari'); return []; }
     $lock = social_crawl_lock(); if (!$lock) throw new RuntimeException('Crawler Threads/Facebook/TikTok/X sedang berjalan untuk permintaan lain; coba lagi nanti');
-    try { $res = social_crawl_exec($jobs, 540, $L); } finally { flock($lock, LOCK_UN); fclose($lock); }
+    try { $res = social_crawl_exec($jobs, max(300, min(1700, (int)(env('SOCIAL_CRAWL_SECONDS', '540') ?: 540))), $L); } finally { flock($lock, LOCK_UN); fclose($lock); }
     $bad = []; $nItems = 0;
     foreach ($jobs as [$id, $pf, $term]) {
         $r = $res[$id] ?? ['status' => 'skipped_time', 'items' => [], 'error' => 'tidak ada hasil']; $n = count((array)($r['items'] ?? [])); $nItems += $n;

@@ -94,6 +94,7 @@ if ($r === 'vnc/auth' || $r === 'vnc/status') { // layar VNC TikTok: HANYA admin
 }
 $secretsOk = env('ADMIN_PASSWORD') === '' || is_main_admin(); // API key, token & uji koneksi: hanya administrator utama (tanpa ADMIN_PASSWORD = tidak ada login, semua boleh)
 if (preg_match('~^(keys$|connections/)~', $r) && !$secretsOk) fail('Hanya administrator utama yang boleh melihat/mengubah API key dan token', 403);
+if (preg_match('~^projects/[a-z0-9-]+/delete$~', $r) && !$secretsOk) fail('Hanya administrator utama yang boleh menghapus project', 403);
 if (!is_admin()) { // peran user: hanya boleh memakai aplikasi + memilih sumber aktif. Semua selain itu ditolak SERVER (bukan hanya disembunyikan di layar).
     $deny = preg_match('~^(users(/|$)|keys$|ui$|demo(/|$)|connections/|schedule$)~', $r)
         || preg_match('~^projects/[a-z0-9-]+/(retag|exclude)$~', $r) // exclude = hapus/pulihkan link tidak relevan
@@ -145,17 +146,23 @@ try {
         }
         out(['ok'=>true]);
     }
-    if ($r === 'sources/reject' && $m === 'POST') {
-        $ids = array_map('intval', $body['ids'] ?? []);
-        if ($ids) x("UPDATE sources SET status='rejected' WHERE status='pending' AND id IN (" . in_marks($ids) . ')', $ids);
-        out(['rejected'=>count($ids)]);
+    if ($r === 'sources/reject' && $m === 'POST') { // pending atau sudah disetujui -> ditolak (yang sudah disetujui dilepas dari isunya)
+        $ids = array_values(array_unique(array_map('intval', $body['ids'] ?? []))); $done = []; $skip = 0;
+        foreach (array_chunk($ids, 400) as $ch) foreach (q('SELECT id, status FROM sources WHERE id IN (' . in_marks($ch) . ')', $ch) as $x) { if ($x['status'] === 'rejected') $skip++; else $done[] = (int)$x['id']; }
+        if ($done) { sources_detach($done); foreach (array_chunk($done, 400) as $ch) x("UPDATE sources SET status='rejected' WHERE id IN (" . in_marks($ch) . ')', $ch); }
+        out(['rejected'=>count($done), 'skipped'=>$skip]);
+    }
+    if ($r === 'sources/delete' && $m === 'POST') { // hapus permanen (administrator)
+        if (!is_admin()) fail('Hanya administrator yang boleh menghapus sumber', 403);
+        out(['deleted'=>sources_delete((array)($body['ids'] ?? []))]);
     }
     if ($r === 'sources/approve' && $m === 'POST') {
-        $ids = array_map('intval', $body['ids'] ?? []);
-        $rows = $ids ? q("SELECT * FROM sources WHERE status='pending' AND id IN (" . in_marks($ids) . ')', $ids) : [];
-        if (!$rows) fail('Tidak ada sumber pending yang dipilih');
+        $ids = array_values(array_unique(array_map('intval', $body['ids'] ?? []))); $rows = []; // pending atau yang sebelumnya ditolak; yang sudah disetujui dilewati
+        foreach (array_chunk($ids, 400) as $ch) $rows = array_merge($rows, q("SELECT * FROM sources WHERE status IN ('pending','rejected') AND id IN (" . in_marks($ch) . ')', $ch));
+        if (!$rows) fail('Semua sumber terpilih sudah disetujui');
+        $skipApproved = count($ids) - count($rows);
         $made = approve_sources($rows, (current_user()['id'] ?? 0) === 0 ? 'Admin' : current_user()['name'], !empty($body['merge']), (string)($body['title'] ?? ''));
-        respond_then(['issues'=>$made]);
+        respond_then(['issues'=>$made, 'approved'=>count($rows), 'skipped'=>$skipApproved]);
         foreach ($made as $iid) summarize_issue($iid); // isu baru dibuatkan ringkasan; isu yang sudah punya (atau kembar dengan yang punya) tinggal dipakai
         backfill_summaries(60, 600); // sekalian lengkapi isu lama yang ringkasannya kosong / error
         exit;
@@ -215,8 +222,13 @@ try {
     if (preg_match('~^projects/requests/(\d+)/(approve|reject)$~', $r, $mm) && $m === 'POST') {
         try { project_request_decide((int)$mm[1], $mm[2] === 'approve', current_user()['username']); out(['ok' => true]); } catch (RuntimeException $e) { fail($e->getMessage(), 422); }
     }
-    if (preg_match('~^projects/([a-z0-9-]+)(?:/(retag|run|terms|exclude|comments|topic))?$~', $r, $mm)) {
+    if (preg_match('~^projects/([a-z0-9-]+)(?:/(retag|run|terms|exclude|comments|topic|delete))?$~', $r, $mm)) {
         if (!isset(projects()[$mm[1]])) fail('Project tidak ditemukan', 404);
+        if (($mm[2] ?? '') === 'delete') { // hapus project (khusus administrator utama): {mode: 'keep'|'delete', confirm: slug}
+            if ($m !== 'POST') fail('Metode tidak didukung', 405);
+            if ((string)($body['confirm'] ?? '') !== $mm[1]) fail('Ketik nama project (slug) persis untuk konfirmasi', 422);
+            try { out(project_remove($mm[1], (string)($body['mode'] ?? ''), (string)(current_user()['username'] ?? ''))); } catch (InvalidArgumentException $e) { fail($e->getMessage(), 422); } catch (RuntimeException $e) { fail($e->getMessage(), 500); }
+        }
         if (($mm[2] ?? '') === 'comments') { // komentar Instagram project: GET = komentar + status antrian; POST {ids:[id sumber]} = crawl komentar postingan terpilih; POST {resume:true} = lanjutkan antrian
             if ($m === 'GET') out(project_comments($mm[1], (int)($_GET['hours'] ?? 720)));
             if ($m !== 'POST') fail('Metode tidak didukung', 405);
@@ -224,6 +236,7 @@ try {
                 try { comments_set_sentiment($mm[1], (int)$body['sentiment_of'], isset($body['value']) ? (string)$body['value'] : null); } catch (InvalidArgumentException $e) { fail($e->getMessage(), 422); }
                 out(['ok' => true]);
             }
+            if (!empty($body['classify'])) { comments_schema(); respond_then(['started' => ai_has_key()]); comments_ai_classify(90, $mm[1]); exit; } // klasifikasi sentimen komentar oleh AI di belakang layar
             $res = ['queued' => 0, 'skipped' => 0, 'invalid' => 0];
             if (empty($body['resume'])) { try { $res = comments_enqueue($mm[1], (array)($body['ids'] ?? []), (string)current_user()['username']); } catch (InvalidArgumentException $e) { fail($e->getMessage(), 422); } }
             else comments_schema();

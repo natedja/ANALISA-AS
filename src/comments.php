@@ -22,6 +22,7 @@ function comments_schema(): void {
                 CREATE INDEX IF NOT EXISTS ix_cj_proj ON comment_jobs(project, source_id);");
     $cols = array_column(db()->query('PRAGMA table_info(source_comments)')->fetchAll(), 'name');
     if (!in_array('sentiment', $cols, true)) db()->exec('ALTER TABLE source_comments ADD COLUMN sentiment TEXT'); // koreksi manual: positif|netral|negatif; NULL = perkiraan otomatis di dashboard
+    if (!in_array('ai_sentiment', $cols, true)) db()->exec('ALTER TABLE source_comments ADD COLUMN ai_sentiment TEXT'); // klasifikasi AI: positif|netral|negatif; NULL = belum dinilai
     $done = true;
 }
 /** Platform sebuah tautan postingan yang bisa di-crawl komentarnya: 'Instagram' (https, instagram.com, /p/ /reel/ /tv/), 'Threads' (https, threads.net|threads.com, /@akun/post/ID), 'Facebook' (https, facebook.com, tautan postingan/foto/reel/video), 'TikTok' (https, tiktok.com, /@akun/video|photo/ID), 'X' (https, x.com|twitter.com, /akun/status/ID), selain itu null. */
@@ -82,6 +83,7 @@ function comments_proc_env(): array {
     if (env('COMMENTS_CHROME_PATH') !== '') $e['COMMENTS_CHROME_PATH'] = env('COMMENTS_CHROME_PATH');
     $e['PYTHONIOENCODING'] = 'utf-8'; $e['PYTHONUNBUFFERED'] = '1';
     $e['ANALISAAS_DATA_DIR'] = DATA;
+    foreach (['SOCIAL_SCROLLS', 'SOCIAL_SCROLL_WAIT_MS', 'SOCIAL_SCROLL_PX', 'SOCIAL_COMMENT_SCROLLS'] as $k) if (env($k) !== '') $e[$k] = env($k); // kecepatan/durasi scroll crawler browser
     foreach (['BROWSER_QUEUE', 'BROWSER_QUEUE_WAIT'] as $k) if (env($k) !== '') $e[$k] = env($k);
     return $e;
 }
@@ -219,6 +221,7 @@ function comments_work(int $maxSeconds = 840): array {
             }
             if ($queueFull) { $out['error'] = 'Antrian browser masih dipakai crawler lain; sisa postingan tetap menunggu (tombol Lanjutkan atau cron akan meneruskan)'; break; }
         }
+        try { if (ai_has_key()) comments_ai_classify(120); } catch (Throwable $e) { /* klasifikasi AI gagal: dashboard memakai perkiraan kamus */ }
     } finally { flock($lock, LOCK_UN); fclose($lock); }
     return $out;
 }
@@ -240,15 +243,41 @@ function comments_set_sentiment(string $slug, int $commentId, ?string $value): v
     if (!$ok) throw new InvalidArgumentException('Komentar tidak ditemukan pada project ini');
     x('UPDATE source_comments SET sentiment=? WHERE id=?', [$value, $commentId]);
 }
+/** Klasifikasi sentimen komentar memakai AI (batch 25). Hanya komentar tanpa koreksi manual dan belum dinilai. $slug = batasi ke komentar project itu. */
+function comments_ai_classify(int $limit = 60, ?string $slug = null): array {
+    comments_schema();
+    if (!ai_has_key()) return ['classified' => 0, 'error' => 'AI belum aktif (isi API key Gemini/OpenAI)'];
+    $fh = @fopen(DATA . '/comments_ai.lock', 'c'); if (!$fh || !flock($fh, LOCK_EX | LOCK_NB)) return ['classified' => 0, 'error' => 'klasifikasi sedang berjalan'];
+    $done = 0; $err = '';
+    try {
+        $lim = max(1, min(300, $limit));
+        if ($slug !== null) { project_schema(); project_excluded_schema();
+            $rows = q("SELECT c.id, c.text FROM source_comments c JOIN sources s ON s.id=c.source_id WHERE c.ai_sentiment IS NULL AND c.sentiment IS NULL AND s.demo=0 AND EXISTS (SELECT 1 FROM source_subjects ss WHERE ss.source_id=s.id AND ss.project=?) ORDER BY c.id DESC LIMIT $lim", [$slug]);
+        } else $rows = q("SELECT id, text FROM source_comments WHERE ai_sentiment IS NULL AND sentiment IS NULL ORDER BY id DESC LIMIT $lim");
+        $sys = 'Anda menilai sentimen komentar media sosial berbahasa Indonesia (termasuk bahasa gaul, singkatan, emoji, dan sindiran) terhadap isu atau pihak yang dibicarakan. Tiap komentar: "positif" (mendukung, memuji, senang, berterima kasih, optimis), "negatif" (mengkritik, mencela, marah, kecewa, mengejek, menolak, menuduh, sindiran sinis), atau "netral" (bertanya, informasi, sekadar tag/mention, tidak ada opini). Perhatikan sindiran (mis. "mantap banget korupnya" = negatif) dan negasi (mis. "tidak buruk" = positif). Jangan memaksa netral bila ada opini yang jelas. Balas HANYA JSON: {"hasil":[{"id":<id>,"s":"positif|netral|negatif"}]}';
+        $st = db()->prepare('UPDATE source_comments SET ai_sentiment=? WHERE id=? AND ai_sentiment IS NULL');
+        foreach (array_chunk($rows, 25) as $chunk) {
+            $ids = array_map(fn($r) => (int)$r['id'], $chunk);
+            $list = array_map(fn($r) => ['id' => (int)$r['id'], 'teks' => mb_substr(preg_replace('/\s+/u', ' ', (string)$r['text']), 0, 300)], $chunk);
+            try { $j = chat_json($sys, json_encode($list, JSON_UNESCAPED_UNICODE), 'fast'); } catch (Throwable $e) { $err = mb_substr($e->getMessage(), 0, 200); break; }
+            foreach ((array)($j['hasil'] ?? []) as $h) {
+                $id = (int)($h['id'] ?? 0); $v = mb_strtolower((string)($h['s'] ?? ''));
+                if (in_array($v, ['positif', 'netral', 'negatif'], true) && in_array($id, $ids, true)) { $st->execute([$v, $id]); $done++; }
+            }
+        }
+    } finally { flock($fh, LOCK_UN); fclose($fh); }
+    return ['classified' => $done, 'error' => $err];
+}
 /** Data panel "Komentar Instagram, Threads, Facebook, TikTok & X" dashboard project: komentar postingan project (rentang $hours jam), status crawl terakhir per postingan, dan keadaan antrian. */
 function project_comments(string $slug, int $hours = 720): array {
     if (!isset(projects()[$slug])) throw new RuntimeException('Project tidak ditemukan');
     comments_schema(); project_schema(); project_excluded_schema();
     $ts = 'COALESCE(s.published_at,s.fetched_at)';
     $own = "s.status!='rejected' AND s.demo=0 AND EXISTS (SELECT 1 FROM source_subjects ss WHERE ss.source_id=s.id AND ss.project=?) AND NOT EXISTS (SELECT 1 FROM project_excluded e WHERE e.project=? AND e.source_id=s.id)";
-    $rows = q("SELECT c.id, c.source_id sid, c.username u, c.text t, c.permalink p, c.sentiment s FROM source_comments c JOIN sources s ON s.id=c.source_id WHERE $own AND $ts>=? ORDER BY c.id DESC LIMIT 30000", [$slug, $slug, cutoff('-' . max(1, $hours) . ' hour')]);
+    $rows = q("SELECT c.id, c.source_id sid, c.username u, c.text t, c.permalink p, c.sentiment s, c.ai_sentiment a FROM source_comments c JOIN sources s ON s.id=c.source_id WHERE $own AND $ts>=? ORDER BY c.id DESC LIMIT 30000", [$slug, $slug, cutoff('-' . max(1, $hours) . ' hour')]);
     $sv = ['negatif' => 0, 'netral' => 1, 'positif' => 2];
-    foreach ($rows as &$r) { $r['id'] = (int)$r['id']; $r['sid'] = (int)$r['sid']; $r['s'] = $sv[(string)$r['s']] ?? null; } unset($r); // s: koreksi manual (0 negatif, 1 netral, 2 positif) atau null
+    foreach ($rows as &$r) { $r['id'] = (int)$r['id']; $r['sid'] = (int)$r['sid']; $r['s'] = $sv[(string)$r['s']] ?? null; $r['a'] = $sv[(string)$r['a']] ?? null; } unset($r); // s: koreksi manual (0 negatif, 1 netral, 2 positif) atau null
+    $pend = 0; foreach ($rows as $r) if ($r['s'] === null && $r['a'] === null) $pend++;
     $posts = []; // status crawl terakhir per postingan (dari project mana pun: komentar melekat pada postingan)
     foreach (q("SELECT j.source_id sid, j.status, j.n, j.error, j.finished_at FROM comment_jobs j JOIN sources s ON s.id=j.source_id WHERE j.id IN (SELECT MAX(id) FROM comment_jobs GROUP BY source_id) AND $own", [$slug, $slug]) as $j)
         $posts[(int)$j['sid']] = ['status' => $j['status'], 'n' => (int)$j['n'], 'error' => (string)$j['error'], 'at' => $j['finished_at']];
@@ -257,7 +286,7 @@ function project_comments(string $slug, int $hours = 720): array {
     }
     $qn = one("SELECT COALESCE(SUM(status='queued'),0) q, COALESCE(SUM(status='running'),0) r FROM comment_jobs WHERE status IN ('queued','running')");
     $active = (int)$qn['q'] + (int)$qn['r']; $alive = $active ? comments_worker_alive() : false;
-    return ['comments' => $rows, 'posts' => (object)$posts,
+    return ['comments' => $rows, 'posts' => (object)$posts, 'ai' => ['on' => ai_has_key(), 'pending' => $pend],
             'queue' => ['browser' => browser_queue_status(), 'queued' => (int)$qn['q'], 'running' => (int)$qn['r'], 'alive' => $alive, 'stalled' => $active > 0 && !$alive, 'can_spawn' => comments_can_spawn()],
             'limits' => ['per_request' => COMMENTS_MAX_PER_REQUEST]];
 }

@@ -4,6 +4,554 @@ Catatan setiap perubahan kode. **Aturan:** setiap update menambah satu entri bar
 
 ---
 
+## 2026-12-09 (malam 2) — Setujui / Tolak / Hapus terpilih di Media online & Media sosial
+
+### Perbaikan
+- **Setujui terpilih** dan **Tolak terpilih** sebelumnya hanya memproses sumber berstatus *Menunggu*, sehingga pada filter *Disetujui* / *Ditolak* tidak terjadi apa-apa (pesan "N sumber ditolak" juga tidak sesuai kenyataan). Sekarang:
+  - Setujui: memproses yang *Menunggu* dan yang sebelumnya *Ditolak*; yang sudah disetujui dilewati.
+  - Tolak: memproses yang *Menunggu* dan yang sudah *Disetujui* (dilepas dari isunya; isu yang jadi kosong dihapus, sisanya dihitung ulang); yang sudah ditolak dilewati.
+  - Pesan hasil menyebut jumlah yang benar-benar diproses dan yang dilewati.
+
+### Fitur baru
+- **Hapus terpilih** (khusus administrator): hapus permanen sumber terpilih beserta tautan isu, komentar, antrian crawl komentar, dan keterkaitan project. Ada konfirmasi. Kunci dedupe tetap disimpan, jadi tautan yang sama tidak masuk lagi saat crawling.
+- Tombol aksi massal jadi **ikon saja** (✓ setujui, ✕ tolak, ⛓ gabung, 🗑 hapus), nonaktif bila belum ada yang dicentang (gabung butuh minimal 2).
+- Aksi per baris & per grup topik: ✓ tampil bila belum disetujui, ✕ tampil bila belum ditolak (sebelumnya hanya untuk yang *Menunggu*).
+
+### Diuji
+`php -l` untuk `api.php` & `pipeline.php`; uji fungsi di SQLite sementara: setujui → tolak (tautan isu terlepas) → hapus (isu kosong ikut terhapus). `node --check` untuk skrip dashboard.
+
+### File berubah
+| File | Perubahan |
+|---|---|
+| `public/api.php` | `sources/approve` & `sources/reject` diperluas, endpoint baru `sources/delete` |
+| `src/pipeline.php` | fungsi baru `sources_detach()` dan `sources_delete()` |
+| `public/index.html` | bar aksi massal ikon, `bulkDelete`, pesan hasil, aksi per baris/grup |
+| `CHANGELOG.md` | entri ini |
+
+### File ditambah
+Tidak ada.
+
+### Deploy
+Unggah `public/api.php`, `src/pipeline.php`, dan `public/index.html`, lalu Ctrl+F5.
+
+---
+
+## 2026-12-09 (malam) — Export laporan memuat semua data, bukan hanya yang sedang dibuka
+
+### Perubahan
+- Export PDF/PowerPoint sekarang **tidak bergantung pada tampilan yang sedang dibuka**. Saat Export ditekan, dashboard memotret ulang semua bagian di belakang layar, lalu mengembalikan tampilan pengguna seperti semula:
+  - **Tracking Isu** selalu versi semua isu subjek · media sosial (bukan topik/mode yang sedang dipilih).
+  - **Jaringan komentar 3D** (halaman baru) dengan semua platform: jumlah komentar, komentator, pengunggah, penghubung, dan daftar 8 akun penghubung / komentator teraktif.
+  - **Hashtag cloud, wordcloud judul & komentar** memakai versi "Semua" (bukan Top 10), **peta** memakai mode sentimen dominan.
+  - **Rangkuman tiap Top isu** (halaman baru, 1 per isu, maks. 10): apa yang terjadi, dampak, rekomendasi (AI, memakai cache server; isu yang belum pernah dibuka dibuatkan rangkumannya saat export), sentimen media sosial & media massa, sebaran per platform, media massa teratas, akun teratas.
+- Tombol Export menampilkan progres "Rangkuman isu i/n…" saat menyiapkan rangkuman.
+- Catatan metodologi ditambah keterangan jaringan komentar dan rangkuman AI.
+
+### Diuji
+Chrome headless dengan data contoh dan perekam perintah gambar: semua tampilan terpotret, tampilan pengguna kembali seperti semula, laporan berisi halaman per isu dan halaman jaringan komentar, tanpa error JS.
+
+### File berubah
+| File | Perubahan |
+|---|---|
+| `public/export.js` | `expTopics()`, `expSums()`, `expShots()`, halaman "Isu #n" dan "Jaringan komentar" di `expDeck()`, Tracking Isu tetap semua isu, progres tombol |
+| `public/index.html` | `pjNet3()` menyimpan ringkasan jaringan di `PJ.netInfo` untuk export |
+| `CHANGELOG.md` | entri ini |
+
+### File ditambah
+Tidak ada.
+
+### Deploy
+Unggah `public/index.html` dan `public/export.js`, lalu Ctrl+F5.
+
+---
+
+## 2026-12-09 (lanjutan) — Jaringan komentar jadi mode 3D di Tracking Isu
+
+### Perubahan
+- Bagian "Jaringan komentar" yang terpisah di bawah visual dihapus. Sekarang dibuka lewat **tombol ikon jaringan** di kanan "Semua sumber" (klik lagi, atau klik "Media sosial"/"Semua sumber", untuk kembali ke tracking biasa).
+- Dalam mode jaringan muncul **filter platform berbasis ikon**: Instagram, Facebook, TikTok, Threads, X, YouTube, Media online (aktif/nonaktif, minimal satu aktif).
+- Visual memakai **gaya 3D Interstellar yang sama** (latar bintang, orbit putus-putus, perspektif, putar otomatis, seret untuk memutar, + / − / Reset): planet = akun pengunggah (warna platform, ukuran = komentar diterima), bulan = komentator yang mengorbit planetnya, **oranye = penghubung** (komen di ≥2 akun) yang terletak di antara planet-planetnya, garis = komentar. Arahkan kursor ke titik untuk menyorot keterkaitannya; klik untuk membuka akunnya.
+- Panel kanan di mode jaringan: jumlah komentar, komentator, pengunggah, akun penghubung, yang paling banyak dikomentari, komentator teraktif, dan daftar 10 akun penghubung.
+
+### Diuji
+Chrome headless dengan data contoh: mode jaringan, filter platform, zoom, dan kembali ke tracking biasa tanpa error JS.
+
+### File berubah
+| File | Perubahan |
+|---|---|
+| `public/index.html` | tombol `pjOrSrc` data-v="net", `#pjNetF`, `PJ_NETP`/`PJ_NETI` (ikon), `pjNet3()`, aksi `pjNetPl`, `pjOrigin()` beralih mode; `pjNet()` & markup `#pjNetSvg` lama dihapus |
+| `CHANGELOG.md` | entri ini |
+
+### File ditambah
+Tidak ada.
+
+### Deploy
+Unggah `public/index.html`, lalu Ctrl+F5.
+
+---
+
+## 2026-12-09 — Grafik rangkuman isu, daftar post per akun, jaringan komentar
+
+### Perubahan
+- **Media sosial · mention & engagement per platform**: bar sentimen diganti **grafik donat** (Sentimen dan Engagement per platform, angka total di tengah, hover untuk detail) + **bar horizontal bergradien** per platform (panjang = jumlah postingan) dengan ringkasan ▲ positif · ● netral · ▼ negatif.
+- **Media massa · artikel terbanyak per media**: donat sentimen + **peringkat media** (nomor, bar bergradien). Tampil 8 media teratas, sisanya di "+ N media lainnya".
+- Animasi masuk (donat berputar, bar memanjang) hanya saat topik dibuka, tidak berulang saat data diperbarui; mati bila "kurangi gerakan" aktif.
+- **Akun media sosial yang terdeteksi…**: lingkaran inisial dihapus (diganti garis warna platform di kiri kartu). **"Postingan terkait : N Post" bisa diklik** untuk membuka daftar postingan akun itu (judul tertaut, waktu, sentimen, engagement); kartu yang dibuka melebar penuh.
+- Panel topik: **tabel Judul/Wilayah/Asal/Kategori/Sentimen + tombol Kolom dihapus**; tombol "Tutup daftar" jadi ikon ✕.
+- **Tracking Isu → Jaringan komentar** (baru, di bawah visual 3D): grafik jaringan akun pengunggah (lingkaran besar, warna platform) dan akun yang berkomentar (titik kecil), garis = komentar. Akun yang berkomentar di ≥2 akun ditandai **oranye** (penghubung) dan didaftar di bawah grafik. Arahkan kursor/fokus ke titik untuk menyorot keterkaitannya; klik untuk membuka akunnya. Mengikuti pilihan topik & sumber di panel Tracking Isu. Data dari komentar yang sudah dicrawl.
+
+### Diuji
+Chrome headless dengan data contoh: donat, bar, buka/tutup daftar post per akun, dan jaringan komentar tampil tanpa error JS.
+
+### File berubah
+| File | Perubahan |
+|---|---|
+| `public/index.html` | CSS `.pj-viz/.pj-dn/.pj-dl/.pj-hr/.pj-akb/.pj-akl/.pj-net`, `pjDonut()`/`pjDnLeg()`/`pjDnFig()`/`pjSnt()`, `pjSumStatHtml()`, kartu akun di `pjAcctHtml()`, aksi `pjAk`, `pjTpList()` tanpa tabel, `pjNet()` + markup `#pjNetSvg` |
+| `CHANGELOG.md` | entri ini |
+
+### File ditambah
+Tidak ada.
+
+### Deploy
+Unggah `public/index.html`, lalu Ctrl+F5.
+
+---
+
+## 2026-12-08 (malam) — "Tracking Isu" 3D yang bisa diputar
+
+### Perubahan
+- Judul panel **"Asal-muasal Isu · Interstellar" → "Tracking Isu"**; label kartu **"Akun asal · pertama mengunggah" → "Akun pertama upload"** (juga di tooltip, catatan, dan halaman export).
+- Visual menjadi **3D**: tiap akun diletakkan di ruang (jarak dari pusat = selisih waktu terhadap akun pertama upload; arah = sektor platform; ketinggian tetap per akun) dan digambar dengan perspektif (titik dekat lebih besar & terang, urutan depan-belakang benar).
+  - **Seret** (mouse/jari) untuk memutar; tombol panah keyboard saat visual difokuskan.
+  - Tombol **⟳ Putar** (putar otomatis pelan, bawaan; mati bila pengguna memilih "kurangi gerakan" di sistem), **+ / −** zoom, **Reset**.
+  - Klik titik tanpa menyeret tetap membuka postingan pertama akun; selesai menyeret tidak memicu klik.
+  - Putar otomatis berhenti saat tab disembunyikan atau pindah halaman.
+- Export PDF/PPT memotret sudut pandang 3D saat tombol Export ditekan.
+
+### Diuji
+Di Chrome headless dengan data contoh: tampil tanpa error, putar otomatis, seret memutar, zoom, klik titik membuka tautan.
+
+### File berubah
+| File | Perubahan |
+|---|---|
+| `public/index.html` | label, kontrol 3D, `pjOr3*`, penggambaran 3D di `pjOrigin()`, CSS kursor/sentuh |
+| `public/export.js` | judul halaman "Tracking Isu", label "AKUN PERTAMA UPLOAD" |
+| `CHANGELOG.md` | entri ini |
+
+### Deploy
+Unggah `public/index.html` dan `public/export.js`, lalu Ctrl+F5.
+
+---
+
+## 2026-12-08 (sore) — Export project ke PDF / PowerPoint
+
+### Fitur baru
+Tombol **Export** (bergradien) di banner, **tepat di kiri "● LIVE | Run terakhir"**, hanya tampil di halaman Project. Menu berisi **Laporan PDF** dan **PowerPoint (.pptx)**.
+Isi laporan mengikuti subjek, grup, dan periode yang sedang dipilih (10 halaman, 16:9):
+1. Sampul gelap (nama project, subjek, periode, 4 angka kunci)
+2. Ikhtisar: 5 kartu KPI + perbandingan periode sebelumnya, sebaran per platform, komposisi sentimen
+3. Tren sentimen (grafik dashboard) + total, puncak
+4. Peta sebaran wilayah + provinsi teratas
+5. Top isu (10 topik, sebaran sentimen)
+6. Asal-muasal isu · Interstellar (visual + akun asal + 8 akun berikutnya)
+7. Hashtag cloud + hashtag teratas
+8. Wordcloud judul (+ komentar bila ada)
+9. Postingan media sosial teratas (tautan bisa diklik)
+10. Catatan metodologi
+
+### Cara kerja
+- Dibuat di browser; grafik diambil dari SVG dashboard (warna tema diubah jadi PNG). Tidak ada endpoint/tabel baru.
+- Pustaka **jsPDF 2.5.1** / **PptxGenJS 3.12.0** dimuat dari cdn.jsdelivr.net **hanya saat tombol dipakai** (butuh internet di browser pengguna).
+- PDF memakai font standar: karakter di luar Latin (emoji, aksara non-Latin pada nama akun) tidak tampil di PDF; di PowerPoint tetap tampil.
+- Perhitungan asal-muasal dipindah ke `pjOrData()` supaya panel dan export memakai hasil yang sama.
+
+### File berubah
+| File | Perubahan |
+|---|---|
+| `public/index.html` | tombol + menu Export di banner, CSS `.exp*`, `<script src="export.js">`, aksi `expMenu`/`expDo`, `expSync()` saat ganti halaman, `pjOrData()` |
+| `CHANGELOG.md` | entri ini |
+
+### File ditambah
+| File | Isi |
+|---|---|
+| `public/export.js` | modul export (tata letak laporan, konversi grafik, PDF/PPTX) |
+
+### Deploy
+Unggah `public/index.html` dan `public/export.js`, lalu muat ulang dashboard (Ctrl+F5).
+
+---
+
+## 2026-12-08 (siang) — Panel "Asal-muasal Isu · Interstellar" (akun pertama yang mengunggah)
+
+### Fitur baru
+Panel baru di dashboard Project, **tepat di bawah Ikhtisar**, untuk mendeteksi akun yang pertama mengunggah sebuah isu dan urutan penyebarannya.
+- **Visualisasi Interstellar**: akun asal di pusat; akun lain mengorbit dengan jarak = selisih waktu unggahan pertamanya terhadap akun asal (cincin 1 jam, 6 jam, 1 hari, 3 hari, 7 hari, ...); sektor = platform (warna sama dengan kartu platform); ukuran titik = jumlah postingan + engagement. 12 akun terawal dihubungkan ke pusat; 10 terawal diberi nomor. Klik titik membuka postingan pertama akun itu. Maks. 160 akun paling awal digambar.
+- **Kartu akun asal**: nama akun (tautan profil), platform, waktu unggahan pertama (WIB), judul/teks postingan pertama, jumlah postingan, engagement, sentimen dominan, serta catatan bila ada akun lain pada menit yang sama.
+- **Ringkasan penyebaran**: jumlah akun yang ikut mengunggah, waktu sampai 10 akun, dan akun dengan engagement terbesar.
+- **Daftar 10 akun pertama** beserta selisih waktunya dari akun asal.
+- **Filter**: topik isu (Top isu) atau semua isu subjek; sumber *Media sosial* (bawaan) atau *Semua sumber* (termasuk media online). Mengikuti rentang tanggal, subjek, dan grup yang dipilih.
+
+### Cara kerja dan batasan
+- Dihitung di browser dari data project yang sudah dimuat (tidak ada endpoint/tabel baru). Akun dibaca dengan `pjAcct()` yang sudah ada (alamat postingan / nama akun).
+- "Akun asal" = unggahan paling awal **pada data yang sudah dicrawl**, belum tentu sumber pertama di internet. Postingan tanpa nama akun (mis. hashtag Instagram yang akunnya belum terbaca karena HTTP 429) dan tanpa waktu terbit tidak ikut dihitung; jumlahnya ditampilkan di bawah panel.
+- Desain visual mengacu pada konsep, bukan salinan tampilan Drone Emprit.
+
+### File berubah
+| File | Perubahan |
+|---|---|
+| `public/index.html` | panel `pjOrPanel`, CSS `.pj-or*`, fungsi `pjOrigin()` dan pembantunya, aksi `pjOrSrc`, pilihan topik, gambar ulang saat ukuran berubah |
+| `CHANGELOG.md` | entri ini |
+
+### File ditambah
+Tidak ada.
+
+### Deploy
+Unggah `public/index.html`, lalu muat ulang dashboard (Ctrl+F5).
+
+---
+
+## 2026-12-08 — Run browser kehabisan waktu (skipped_time): batas waktu bisa diatur + platform bergiliran
+
+### Temuan dari log Sesi 1430
+- Facebook **tidak pernah dijalankan**: semua pencarian Facebook dan X berstatus `skipped_time` ("Batas waktu crawl tercapai"). Waktu habis di TikTok dan Threads dulu. Penyebabnya, seluruh pencarian browser dibatasi **540 detik** (tetap di kode), padahal scroll dan jumlah kata kunci sudah dinaikkan.
+- TikTok (8 pencarian) dan Threads (6 dari 8) berjalan baik.
+
+### Perubahan
+- **`SOCIAL_CRAWL_SECONDS`** (baru, default 540 = perilaku lama; 300-1700): batas waktu seluruh pencarian browser per Run.
+- **Urutan job:** TikTok tetap pertama dan jatah waktunya tidak diubah; sisanya (Threads, Facebook, X) kini **bergiliran** per kata kunci, bukan satu platform dihabiskan dulu. Bila waktu tetap habis, tiap platform sudah dapat bagian.
+
+### File berubah
+| File | Perubahan |
+|---|---|
+| `src/social_crawl.php` | batas waktu dari `SOCIAL_CRAWL_SECONDS` |
+| `tools/social_crawl.py` | urutan job bergiliran antar platform |
+| `.env.example` | `SOCIAL_CRAWL_SECONDS` |
+| `CHANGELOG.md` | entri ini |
+
+### Deploy
+Unggah `src/social_crawl.php` dan `tools/social_crawl.py`, lalu isi di `.env` server: `SOCIAL_CRAWL_SECONDS=1300`. Run akan lebih lama (sampai sekitar 22 menit untuk bagian browser).
+
+---
+
+## 2026-12-07 (sore) — Pencarian Facebook lewat Pydoll (Chrome non-headless, layar VNC yang sama dengan TikTok)
+
+### Latar belakang
+Pencarian Facebook lewat Playwright (Chromium headless) memberi hasil sedikit. Facebook lebih ketat terhadap browser headless, jadi Facebook kini memakai Chrome asli non-headless di layar virtual (Xvfb) yang sudah ada untuk TikTok.
+
+### Perubahan
+- **Mesin baru `tools/facebook_pydoll.py`**: Pydoll + Google Chrome di layar `:99` yang sama dengan TikTok, sehingga **VNC (5999) dan noVNC (6099) yang sama** dipakai: tidak ada port VNC/noVNC baru. Yang terpisah hanya profil Chrome (`data/facebook_profile`), port debug CDP (**9334**; TikTok 9333), kunci (`facebook_browser.lock`) dan log (`data/facebook_chrome.log`).
+- **TikTok tidak diubah**: `tiktok_pydoll.py`, layanan `analisaas-tiktok`, port, dan profilnya tidak disentuh. Layanan TikTok tidak perlu di-restart.
+- **Bergantian**: Facebook memakai giliran antrian browser yang sama dengan TikTok (satu crawler pada satu waktu). Selama Run, Chrome TikTok diistirahatkan oleh layanan desktop (RAM bebas) kecuali sedang ditonton lewat VNC; dalam satu Run, browser Facebook, TikTok, dan Playwright saling menutup sebelum yang lain dinyalakan.
+- **Pencarian**: gulir sampai batas jumlah/waktu/tidak ada hasil baru (`FACEBOOK_SCROLLS`, `FACEBOOK_SEARCH_SECONDS`, `FACEBOOK_STALE_LIMIT`), pembacaan kartu memakai skrip yang sama dengan versi Playwright, tooltip tanggal lewat gerak kursor (CDP), captcha tidak diselesaikan otomatis (menunggu Anda lewat VNC, `FACEBOOK_CAPTCHA_WAIT`).
+- **Sesi**: `facebook.json` yang ada tetap dipakai (cookie diimpor ke profil), atau login langsung di profil Chrome lewat VNC.
+- **Cadangan**: `FACEBOOK_ENGINE=playwright` mengembalikan cara lama; bila Pydoll tidak terpasang, otomatis Playwright. Komentar Facebook tetap Playwright.
+- `src/social_crawl.php`: status sesi Facebook juga siap bila profil Chrome Facebook sudah lolos `login-check` (seperti TikTok).
+
+### Belum diuji
+Kode diperiksa sintaksnya dan fungsi murninya diuji, tetapi **belum dijalankan terhadap Chrome/Facebook sungguhan** (Pydoll dan Chrome tidak ada di lingkungan pengembangan). Uji di server: `facebook_pydoll.py check`, login, `login-check`, lalu Run.
+
+### File berubah
+| File | Perubahan |
+|---|---|
+| `tools/social_crawl.py` | `facebook_engine()`, `Browsers.facebook()` dan penutupan bergantian, pemilihan mesin di `run()` |
+| `src/social_crawl.php` | `social_crawl_facebook_marker()` + status sesi Facebook |
+| `.env.example` | Bagian "Crawler Facebook (Pydoll)" |
+| `CHANGELOG.md` | Entri ini |
+
+### File ditambah
+| File | Isi |
+|---|---|
+| `tools/facebook_pydoll.py` | Mesin Facebook (perintah `open`, `login-check`, `check`) |
+
+### Deploy (di server, sebagai user situs)
+1. Unggah `tools/facebook_pydoll.py`, `tools/social_crawl.py`, `src/social_crawl.php` (dan `.env.example` bila perlu).
+2. Tambahkan ke `.env` server (opsional, ini nilai bawaan): `FACEBOOK_ENGINE=pydoll`, `FACEBOOK_CDP_PORT=9334`.
+3. Cek: `sudo -u USER -H /opt/analisaas-venv/bin/python tools/facebook_pydoll.py check`
+4. Login: jalankan `... facebook_pydoll.py open`, buka noVNC (popup Layar VNC), login Facebook dengan **akun cadangan**, selesaikan 2FA, tekan Enter di terminal.
+5. Uji: `... facebook_pydoll.py login-check`. Bila lolos, Facebook siap dipakai ▶ Run.
+
+---
+
+## 2026-12-07 — Crawling Instagram disesuaikan dengan kode Colab (tanpa appsecret_proof di awal)
+
+### Masalah
+- Run Instagram gagal: "Invalid appsecret_proof provided in the API argument (HTTP 400, kode 100)". Kode Colab berhasil karena **tidak mengirim appsecret_proof**, sedangkan aplikasi mengirimnya bila `META_APP_SECRET` terisi, dan nilai secret itu tidak cocok dengan aplikasi penerbit token.
+
+### Perubahan
+- **Mulai tanpa proof** (sama seperti Colab). Bila Meta menjawab "require an appsecret_proof", proof ditambahkan otomatis (butuh `META_APP_SECRET`) dan panggilan diulang sekali. Bila Meta menjawab "Invalid appsecret_proof", proof dibuang dan diulang; jika tetap gagal, pesan error memberi petunjuk memeriksa `META_APP_SECRET`.
+- Batas postingan per hashtag 100 → **1000** (setara `TARGET_POSTS` di Colab); paging `paging.next` seperti sebelumnya.
+- Hasil per hashtag **diurutkan menurut engagement** (suka + komentar), seperti kolom `engagement` di Colab.
+- Tombol *Uji* Instagram ikut memakai logika proof yang sama.
+- Facebook dan oEmbed tidak berubah.
+
+### File berubah
+| File | Perubahan |
+|---|---|
+| `src/instagram.php` | `ig_auth_params`, `ig_fix_proof`, retry di `ig_call`, `IG_POSTS_PER_TAG`=1000, urut engagement, `ig_ping` |
+| `CHANGELOG.md` | Entri ini |
+
+### File ditambah
+Tidak ada.
+
+### Deploy
+Unggah `src/instagram.php` ke server, lalu jalankan crawling Instagram. Tidak perlu mengubah `.env`.
+
+---
+
+## 2026-12-04 (malam 6) — Instagram akun: hasil uji server, oEmbed tidak lagi menghabiskan jatah, dua varian halaman + contoh HTML
+
+### Hasil uji di server Anda
+- **oEmbed Meta ditolak**: "(#10) To use 'Meta oEmbed Read', your use of this endpoint must be reviewed and approved" (app access token) dan "Invalid appsecret_proof" (token pengguna). Jadi jalur resmi memang tidak bisa dipakai tanpa review Meta.
+- **Halaman embed dibalas HTTP 200 tetapi akun tidak terbaca**: pembaca saya belum cocok dengan isi halaman yang dikirim Instagram ke server Anda.
+- Run uji menghabiskan 200 panggilan oEmbed yang pasti gagal dan menyimpannya sebagai gagal 3 hari.
+
+### Perbaikan
+- **oEmbed berhenti setelah 3 kegagalan berturut-turut** (bukan 200 panggilan), dan kegagalan oEmbed **tidak lagi disimpan di cache** (entri gagal lama otomatis dicoba lagi lewat halaman). Kegagalan terkonfirmasi lewat halaman (postingan dihapus) memakai penanda `-`.
+- **Dua varian halaman** per postingan: (1) embed `/p/KODE/embed/captioned/`; bila akun belum terbaca, (2) halaman postingan dengan User-Agent pratinjau tautan, yang memuat `canonical`/`og:url` berbentuk `instagram.com/<username>/p/KODE`.
+- **Pola pembacaan baru:** tautan profil berpenanda `utm_source=ig_embed`, `og:url`/`canonical`, `alternateName` JSON-LD (di samping pola sebelumnya).
+- **Diagnostik contoh HTML:** `php8.3 cron.php ig-authors` menyimpan contoh HTML kedua varian ke `data/ig_embed_sample_v1.html` dan `..._v2.html` serta mencetak potongan baris yang memuat `username`/`utm_source`/`canonical`/`login`, supaya pembaca bisa disesuaikan dengan isi nyata.
+
+### Perlu diketahui (jujur)
+- Belum ada jaminan akun terbaca: bila Instagram menyajikan halaman login/tembok ke IP server, halaman tidak memuat akun, dan satu-satunya jalan resmi adalah review "oEmbed Read" di Meta (atau membaca lewat browser Playwright dengan sesi login Instagram).
+- File contoh HTML bisa memuat data sesi/cookie halaman; jangan dibagikan utuh (cukup baris yang dicetak perintah).
+
+### File berubah
+| File | Perubahan |
+|---|---|
+| `src/instagram.php` | Logika oEmbed/cache, dua varian halaman, pola baru, diagnostik |
+| `CHANGELOG.md` | Entri ini |
+
+### File ditambah
+Tidak ada. (Saat uji dibuat `data/ig_embed_sample_v1.html` dan `_v2.html`.)
+
+### Deploy
+Timpa `src/instagram.php`, lalu `cd /home/mastio/htdocs/analisaas.iotomagz.com && sudo -u mastio php8.3 cron.php ig-authors` dan kirim keluarannya.
+
+---
+
+## 2026-12-04 (malam 5) — Akun Instagram pada daftar akun terdeteksi: jalur cadangan halaman embed + pelengkapan massal; Pengguna & peran pindah
+
+### Penyebab (dari data di salinan database Anda)
+- Semua postingan Instagram di database (9.525 pada salinan 1 Des) hanya punya alamat `instagram.com/p/KODE` **tanpa username**, dan kolom media-nya masih "Instagram". API hashtag Meta memang tidak memberi akun pemilik. Satu-satunya jalur sebelumnya adalah oEmbed Meta, yang butuh fitur **"oEmbed Read"** disetujui di aplikasi Meta; bila ditolak, proses berhenti pada panggilan pertama dan **tidak ada** akun yang terisi (tabel `ig_authors` bahkan belum ada di salinan itu). Pelengkapan postingan lama juga hanya 200 tautan per Run.
+
+### Ringkasan
+- **Jalur cadangan tanpa izin khusus:** bila oEmbed gagal/ditolak atau tidak ada token, username dibaca dari **halaman embed publik** `instagram.com/p/KODE/embed/captioned/` (beberapa pola pembacaan: `UsernameText`, `owner.username` di JSON halaman, `og:description`, dll.), diambil **paralel 6 tautan sekaligus** dengan jeda antar kelompok. Hasil di-cache di `ig_authors`; postingan yang sudah dihapus (404) ditandai agar tidak diulang.
+- **Lebih banyak per Run:** bawaan **300 tautan baru per Run** (`IG_OEMBED_MAX`, maks. 5000); postingan lama diurut dari yang terbaru (sampai 3.000 dipertimbangkan). Log Run: "Instagram akun pemilik: N lewat oEmbed, M lewat halaman embed, K akun baru ditemukan … X tautan menunggu Run berikutnya".
+- **Pelengkapan massal:** `php8.3 cron.php ig-authors fill 2000` mengisi akun untuk 2.000 postingan lama sekaligus (bawaan 1.000).
+- **Perlindungan:** berhenti otomatis bila Instagram membalas 403/429 (IP server dibatasi) atau bila 12 halaman berturut-turut tidak memuat akun; kegagalan tidak di-cache bila pembaca belum pernah berhasil pada Run itu (supaya bisa dicoba lagi).
+- **Uji mandiri** `php8.3 cron.php ig-authors` kini juga menampilkan hasil halaman embed (HTTP + akun) untuk 3 postingan terbaru, dan tetap berjalan tanpa token Instagram.
+- `src/http.php`: User-Agent yang diberikan pemanggil kini menggantikan User-Agent bawaan (sebelumnya terkirim dua).
+- **"Pengguna & peran" dipindah** ke bawah "Project Setting" (kolom kiri Pengaturan).
+
+### Perlu diketahui (jujur)
+- **Belum bisa diuji ke Instagram sungguhan** (lingkungan ini tidak punya akses ke Instagram, dan tidak ada PHP). Pola pembacaan hanya diuji pada contoh HTML buatan sendiri. Instagram bisa mengubah halaman embed atau memblokir IP server (datacenter) sewaktu-waktu; bila itu terjadi log Run akan menyebut sebabnya.
+- Akun baru muncul di panel "Akun media sosial yang terdeteksi mengunggah konten terkait isu" **setelah** pelengkapan berjalan (Run berikutnya atau perintah `fill`), lalu muat ulang dashboard.
+- Mengambil halaman Instagram otomatis melanggar ketentuan layanan Instagram; jalurnya dibuat hemat (paralel kecil, jeda, berhenti saat diblokir). Alternatif resmi tetap oEmbed Read.
+- Bila `ig-authors` menunjukkan halaman embed tidak terbaca, kirim keluarannya; cadangan berikutnya adalah membaca lewat browser (Playwright).
+
+### File berubah
+| File | Perubahan |
+|---|---|
+| `src/instagram.php` | `ig_shortcode()`, `ig_author_from_html()`, `ig_embed_fetch()` baru; `ig_fill_authors()` ditulis ulang (oEmbed → halaman embed, jatah, perlindungan); diagnostik `ig_authors_check()` |
+| `src/http.php` | User-Agent kiriman pemanggil menggantikan bawaan |
+| `cron.php` | `ig-authors fill [N]` |
+| `.env.example` | `IG_OEMBED_MAX` bawaan 300 |
+| `public/index.html` | Panel Pengguna & peran dipindah ke bawah Project Setting |
+| `CHANGELOG.md` | Entri ini |
+
+### File ditambah
+Tidak ada.
+
+### Deploy
+Timpa lima file di atas, lalu di server: `sudo -u mastio php8.3 cron.php ig-authors` (lihat apakah akun terbaca), kemudian `sudo -u mastio php8.3 cron.php ig-authors fill 2000` (ulangi sampai "menunggu" habis), dan Ctrl+F5 di dashboard.
+
+---
+
+## 2026-12-04 (malam 4) — Warna sentimen cloud lebih peka + klasifikasi komentar oleh AI, tes koneksi singkat, Log crawling ke sidebar, Project Setting di bawah Pipeline
+
+### Ringkasan
+- **Hashtag Cloud Isu, Wordcloud Isu, Wordcloud Komentar SocMed lebih peka sentimen.** Sebelumnya sebuah kata/hashtag baru berwarna hijau/merah bila jumlah positif/negatifnya melebihi jumlah netral, sehingga hampir semua berwarna biru (netral). Kini warna ditentukan oleh sisi yang unggul antara positif dan negatif, asalkan minimal 15% dari isu/komentar yang memuat kata itu; netral hanya bila keduanya tidak menonjol atau seimbang. Tooltip tetap memuat rincian positif/netral/negatif. Berlaku juga pada daftar semua hashtag.
+- **Komentar dinilai AI.** Sentimen komentar tidak lagi hanya kamus kata: komentar yang belum dikoreksi manual dikirim ke AI (Gemini/OpenAI sesuai pengaturan, model "fast", 25 komentar per permintaan; memahami bahasa gaul, sindiran, negasi, emoji) dan hasilnya disimpan di kolom baru `source_comments.ai_sentiment`. Prioritas: koreksi manual → penilaian AI → perkiraan kamus (bila AI belum aktif/gagal). Lencana di daftar komentar menandai "AI" / "auto" (kamus) / manual. Dijalankan otomatis (a) setelah crawl komentar selesai (maks. 120 komentar per putaran pekerja/cron) dan (b) saat dashboard Project dibuka bila ada komentar yang belum dinilai (maks. 90 per permintaan, dashboard menyegarkan diri beberapa saat kemudian).
+- **Tes koneksi diringkas:** hasil di samping nama key hanya "Terhubung" (hijau) atau "Error: <pesan asli dari layanan>" (merah).
+- **Log crawling terakhir pindah ke sidebar:** item baru "Log crawling" di grup System (hanya administrator) membuka log dalam jendela; tombol Muat/Hapus data contoh ikut di jendela itu. Panel log di Pengaturan dihapus.
+- **Pengaturan:** "Project Setting" kini tepat di bawah "Pipeline pengumpulan" (kolom kiri). "Pipeline pengumpulan" punya ikon mata untuk sembunyikan/tampilkan (bawaan: tampil, karena pengguna biasa memakainya untuk memilih sumber aktif).
+
+### Perlu diketahui (jujur)
+- Sentimen **isu** (dasar warna Hashtag Cloud dan Wordcloud Isu) sudah dinilai AI saat isu masuk; yang diubah di sini hanya cara warna kata dipilih dari sentimen isu-isu itu. Tidak ada penilaian ulang isu lama.
+- Penilaian AI memakai kuota/biaya API (komentar dalam jumlah besar = banyak permintaan; 25 komentar per permintaan). Komentar lama dinilai bertahap, 90 per kali dashboard dibuka.
+- **Belum dicoba**: kode PHP tidak bisa dijalankan/di-lint di lingkungan ini (tidak ada PHP), dan tampilan belum dicoba di browser; pemeriksaan sintaks JavaScript lulus. Cek log PHP bila klasifikasi tidak jalan.
+- Kolom `ai_sentiment` dibuat otomatis saat pertama dipakai. Cadangkan `data/` sebelum deploy.
+
+### File berubah
+| File | Perubahan |
+|---|---|
+| `public/index.html` | Aturan dominan sentimen baru, pemakaian sentimen AI komentar, tes koneksi singkat, item sidebar Log crawling, tata letak Pengaturan |
+| `src/comments.php` | Kolom `ai_sentiment`, `comments_ai_classify()`, data `a` dan `ai` pada `project_comments()`, klasifikasi setelah crawl |
+| `public/api.php` | `POST projects/{slug}/comments {classify:true}` |
+| `CHANGELOG.md` | Entri ini |
+
+### File ditambah
+Tidak ada. (Saat berjalan, dibuat berkas kunci `data/comments_ai.lock`.)
+
+### Deploy
+Timpa tiga file kode di atas, lalu Ctrl+F5. Tanpa migrasi manual.
+
+---
+
+## 2026-12-04 (malam 3) — Pengaturan: warna tema pindah ke Tampilan aplikasi, "Project Setting" bisa disembunyikan, API key & tes koneksi jadi satu
+
+### Ringkasan
+- **Tampilan aplikasi:** daftar username (tabel tampilan khusus per pengguna) dihapus dari panel. **Pilihan warna tema** (8 warna, warna bebas, tombol kembali ke bawaan) dipindah ke panel ini; ikon palet di bar atas dihapus. Tombol terang/gelap tetap di bar atas.
+- **"Jadwal crawling project & komentar" → "Project Setting"**, dengan ikon mata untuk tampilkan/sembunyikan (bawaan: tersembunyi; tetap terbuka/tertutup sesuai pilihan saat data disegarkan).
+- **API key & model jadi satu panel** (chip koneksi terpisah dihapus). Tiap baris key: nama + ikon gembok (**merah = belum diisi, hijau = sudah terisi dan tersimpan**) + hasil tes di samping nama (mis. "✓ OpenAI API: HTTP 200"), lalu kolom isian dengan ikon **colokan (tes koneksi)**, **disket (simpan key itu saja)**, dan **tempat sampah (hapus dari .env)**. Bila kolom diisi lalu colokan ditekan, key disimpan dulu baru dites. Ikon colokan di judul panel = tes semua koneksi. Pengaturan non-key (scroll, sumber data, nama model) memakai ikon simpan yang sama.
+
+### Perlu diketahui (jujur)
+- Warna tema kini hanya bisa diubah dari Pengaturan oleh administrator utama (panelnya khusus administrator utama); pengguna lain tidak lagi punya tombol palet, hanya terang/gelap. Pilihan tetap tersimpan per browser.
+- Pengaturan tampilan khusus per pengguna tidak lagi bisa diubah dari web (tampilan bawaan tetap bisa); nilai yang sudah tersimpan tetap berlaku.
+- Tombol "Simpan ke .env" global dihapus; simpan dilakukan per baris.
+- Pemeriksaan sintaks JavaScript lulus, tetapi **belum dicoba di browser**.
+
+### File berubah
+| File | Perubahan |
+|---|---|
+| `public/index.html` | Panel Tampilan aplikasi, Project Setting, panel API key & model, ikon baru |
+| `CHANGELOG.md` | Entri ini |
+
+### File ditambah
+Tidak ada.
+
+### Deploy
+Timpa `public/index.html`, lalu Ctrl+F5. Tanpa perubahan server/database.
+
+---
+
+## 2026-12-04 (malam 2) — Pengaturan lebih ringkas: tampilan aplikasi bisa disembunyikan, hapus project digabung ke Pengajuan, koneksi digabung ke API key, tombol berupa ikon
+
+### Ringkasan
+- **Tampilan aplikasi:** panel kini **tersembunyi secara bawaan**; ikon 👁 (mata) di pojok kanan judul untuk menampilkan, ikon mata-coret untuk menyembunyikan lagi. Pilihan tidak disimpan (setiap membuka Pengaturan kembali tersembunyi).
+- **Hapus project digabung ke "Pengajuan project":** panel "Hapus project" dihapus. Tabel Pengajuan project sekarang memuat pengajuan **dan** semua project yang sudah aktif (yang tidak berasal dari pengajuan tampil dengan status Aktif). Di kolom **Aksi** ada ikon 🗑 hapus project (hanya administrator utama; dialog pertahankan/hapus data tetap sama), di samping ikon ✓ setujui dan ✕ tolak untuk pengajuan yang menunggu.
+- **"Koneksi layanan" digabung ke "API key, model & koneksi":** satu panel. Status koneksi tampil sebagai deretan chip kecil (titik hijau = terhubung); klik chip untuk menguji satu layanan, hasilnya muncul satu baris di bawahnya. Ikon ⚡ di judul panel = uji semua, ikon 💾 = simpan ke .env.
+- **Tombol berupa ikon saja** (nama muncul saat kursor diarahkan / sebagai label aksesibilitas): Hapus nilai key (✕), Ubah pengguna (✎), Aktifkan/Nonaktifkan pengguna (⏻), Hapus pengguna (🗑), Tambah pengguna (+), serta tombol di atas.
+
+### Perlu diketahui (jujur)
+- Perubahan hanya di tampilan (`public/index.html`); pemeriksaan sintaks JavaScript lulus, tetapi **belum dicoba di browser** (tidak ada Playwright di lingkungan ini). Mohon cek Pengaturan setelah Ctrl+F5.
+- Tidak ada perubahan server/database.
+
+### File berubah
+| File | Perubahan |
+|---|---|
+| `public/index.html` | Panel Tampilan aplikasi hide/show, penggabungan Hapus project → Pengajuan project, penggabungan Koneksi layanan → API key, ikon SVG untuk tombol aksi |
+| `CHANGELOG.md` | Entri ini |
+
+### File ditambah
+Tidak ada.
+
+### Deploy
+Timpa `public/index.html` di server, lalu muat ulang keras (Ctrl+F5).
+
+---
+
+## 2026-12-04 (malam) — Threads & Facebook kembali ke browser, opsi scroll crawling, hapus project pindah ke Pengaturan
+
+### Ringkasan
+- **Threads dan Facebook kembali memakai crawler browser (Playwright)** untuk Run project dan crawl komentar. Jalur API Threads/Facebook tetap ada tetapi **mati secara bawaan**; hidupkan dari Pengaturan → "Crawling browser" (Threads/Facebook: sumber data → API resmi, atau `THREADS_USE_API=1` / `FACEBOOK_USE_API=1` di `.env`). Token tetap tersimpan dan tombol uji koneksi tetap bekerja.
+- **Pengaturan crawling baru** (panel "API key & model" → grup *Crawling browser*): jumlah scroll per pencarian (`SOCIAL_SCROLLS`, bawaan 4), jeda tiap scroll (`SOCIAL_SCROLL_WAIT_MS`, 1800 ms), jarak sekali scroll (`SOCIAL_SCROLL_PX`, 2200 px) dan jumlah scroll untuk komentar (`SOCIAL_COMMENT_SCROLLS`, 8). Nilai dibatasi di crawler (mis. jeda 300–15000 ms) dan berlaku mulai Run/crawl berikutnya tanpa restart. Berlaku untuk Threads, Facebook, TikTok dan X.
+- **Hapus project dipindah dari dashboard ke Pengaturan** (panel "Hapus project", hanya administrator utama): daftar semua project, tombol **🗑 Hapus…** membuka dialog yang sama (pertahankan data / hapus data, konfirmasi mengetik nama folder). Tombol di header dashboard dihapus. Backend tidak berubah.
+
+### Perlu diketahui (jujur)
+- Saya **tidak bisa menjalankan browser/Threads/Facebook sungguhan dari sini**; yang diuji: pembacaan opsi scroll (termasuk pembatasan nilai), penerusan env ke crawler, dan seluruh tes lama. Kelengkapan data di dunia nyata tetap bergantung pada sesi login yang masih valid (cek `php8.3 cron.php social check`) dan pada struktur halaman Threads/Facebook yang bisa berubah.
+- Bila hasil masih kurang lengkap: naikkan **jumlah scroll** dan **jeda scroll** (mis. 8 scroll, 3000 ms), turunkan **jarak scroll** (mis. 1500 px). Konsekuensinya Run lebih lama dan lebih besar kemungkinan platform membatasi akun.
+- Facebook lewat browser tetap membaca hasil pencarian umum (bukan hanya Halaman terdaftar); daftar Halaman di `project.json` hanya dipakai saat jalur API dinyalakan.
+- Aplikasi berjalan lagi tanpa API Threads → pencarian kata kunci Threads kembali bergantung pada sesi browser, bukan pada App Review.
+
+### File berubah
+| File | Perubahan |
+|---|---|
+| `tools/social_crawl.py` | `SCROLLS`, `SCROLL_WAIT_MS`, `SCROLL_PX`, `COMMENT_SCROLLS` dibaca dari env (dibatasi); semua `mouse.wheel` memakai jarak yang bisa diatur |
+| `src/threads.php`, `src/facebook.php` | `th_api_on()` / `fb_api_on()`; `th_ready()` / `fb_ready()` kini butuh token **dan** `*_USE_API=1`; panggilan API/ping/refresh token tetap memakai token saja |
+| `src/scheduler.php` | perpanjangan token Threads tidak lagi bergantung pada `th_ready()` |
+| `src/comments.php` | `comments_proc_env()` meneruskan opsi scroll ke crawler |
+| `src/config.php` | `ENV_MANAGED` + 6 variabel grup `crawl` |
+| `src/projects.php` | pesan langkah API dilewati menjelaskan bahwa Run memakai browser |
+| `public/index.html` | grup "Crawling browser" di panel API key; panel "Hapus project" di Pengaturan; tombol di dashboard dihapus; dialog hapus menerima slug dari tombol |
+| `tools/tests/test_features.php` | env tes mengaktifkan `*_USE_API=1`; tes opsi scroll |
+| `.env.example`, `README.md`, `CHANGELOG.md` | dokumentasi |
+
+### File ditambah
+Tidak ada.
+
+### Deploy
+1. Unggah file di atas (unggah ke nama sementara lalu `mv`, agar tidak terbaca setengah jadi).
+2. `php8.3 -l src/*.php` lalu muat ulang halaman (Ctrl+F5).
+3. Pengaturan → "Crawling browser": atur scroll bila perlu → **Simpan ke .env**.
+4. `php8.3 cron.php social check` memastikan sesi Threads/Facebook/X masih valid; lalu ▶ Run.
+
+---
+
+## 2026-12-04 — Daftar akun media sosial pada Rangkuman isu
+
+### Revisi (sore 3): platform di atas kartu, oEmbed dengan app token, hapus project
+- **Kartu akun:** nama **platform dipindah ke baris paling atas** (di atas nama akun). Bila nama tampilan sama dengan username, hanya satu baris yang tampil.
+- **Perbaikan deteksi akun Instagram:** Meta menganjurkan **app access token** (`APP_ID|APP_SECRET`) untuk oEmbed; token pengguna sering ditolak. Kini oEmbed mencoba app token lebih dulu (bila `META_APP_SECRET` terisi; ID aplikasi dibaca otomatis lewat `GET /app` atau isi `META_APP_ID`), lalu jatuh ke token pengguna. Field `META_APP_ID` (opsional) ditambahkan di Pengaturan.
+- **Uji mandiri:** `php8.3 cron.php ig-authors` menampilkan token yang dicoba, hasil mentah oEmbed untuk 3 postingan terbaru (akun atau pesan error Meta), lalu mengisi akun seperti saat Run. Dipakai untuk melihat penyebab bila akun Instagram masih kosong.
+- **Hapus project (khusus administrator utama):** tombol **🗑 Hapus project** di header dashboard project, dengan dua pilihan dan konfirmasi mengetik nama project:
+  - **Pertahankan data:** folder project dipindah ke `projects/_arsip/<slug>-<waktu>` (hilang dari dashboard & jadwal); berita/postingan/komentar tetap di database. Pulihkan dengan memindahkan folder arsip kembali ke `projects/<slug>`.
+  - **Hapus data:** konfigurasi + berita/postingan yang hanya milik project ini + komentar, antrian komentar, tautan isu, ringkasan isu, dan log jadwalnya dihapus permanen. Data yang juga dipakai project lain dipertahankan (hanya tautan ke project ini dilepas).
+  - Server menolak selain administrator utama (HTTP 403); semua langkah database berjalan dalam satu transaksi dan folder dikembalikan bila gagal.
+
+### Perlu diketahui (jujur) untuk revisi ini
+- **Penyebab akun Instagram masih kosong belum bisa saya pastikan dari sini** (tidak bisa melihat log/Meta Anda). Dugaan terkuat: Run belum berjalan setelah unggahan terbaru, atau Meta menolak oEmbed dengan token pengguna. Jalankan `php8.3 cron.php ig-authors` dan kirim hasilnya.
+- Tes oEmbed memakai HTTP palsu; belum diuji ke Meta sungguhan.
+- "Pertahankan data": membuat project baru dengan slug yang sama akan memunculkan lagi data lama itu.
+- "Hapus data" tidak bisa dibatalkan; foldernya juga dihapus (tidak diarsipkan).
+
+### Revisi (sore 2): akun Instagram lewat oEmbed, tombol Kolom di atas tabel, warna YouTube
+- **Akun Instagram via oEmbed:** setelah hashtag dibaca, tiap tautan postingan dicari username-nya lewat **Instagram oEmbed** (`/instagram_oembed`, fitur Meta "oEmbed Read"), lalu `media` diisi `@username`. Hasil dicache di tabel `ig_authors` (gagal dicoba lagi setelah 3 hari). Postingan Instagram **lama** yang masih bernama "Instagram" ikut dilengkapi, maks. `IG_OEMBED_MAX` panggilan per Run (bawaan 200, `0` = matikan); sisanya dikerjakan Run berikutnya. Bila Meta menolak (izin/batas laju/token), proses berhenti dan log menyebut alasannya.
+- **Perbaikan:** panggilan `recent_media` Instagram kini juga membawa `appsecret_proof` bila `META_APP_SECRET` diisi (sebelumnya terlewat).
+- **Tombol Kolom dipindah** dari kepala panel ke **tepat di atas tabel** Berita & postingan (di bawah daftar akun), dan kini mencakup **Judul / Media** selain Wilayah, Asal, Kategori, Sentimen. Menyembunyikan Judul juga menyembunyikan kotak centang pilih-pilih di kolom itu.
+- **Warna YouTube** diganti dari merah ke **ungu** (bar engagement, kartu akun, daftar platform) supaya tidak terbaca sebagai sentimen negatif.
+- Nama akun X/Threads/TikTok/Instagram yang tersimpan sebagai `@akun` pada kolom media kini juga membuat tautan profil di kartu akun.
+
+### Perlu diketahui (jujur) untuk revisi ini
+- oEmbed **belum dicoba dengan API Meta asli**; tes memakai HTTP palsu. Bentuk jawaban (`author_name`) mengikuti dokumentasi Meta. Tiap Run menambah panggilan ke Meta (hingga `IG_OEMBED_MAX`); batas Meta sekitar 5.000 panggilan/jam, jauh di atas ini.
+- Hanya postingan publik yang bisa diambil akunnya; postingan terhapus/privat tetap tanpa akun.
+- Tabel baru `ig_authors` dibuat otomatis.
+
+### Revisi (sore): kolom bisa disembunyikan, teks kartu, penjelasan akun tanpa nama
+- **Tampil/sembunyikan kolom:** setiap daftar *Berita & postingan* (daftar platform/sentimen, provinsi, Top Isu, kata, hashtag) punya tombol **Kolom: Wilayah · Asal · Kategori · Sentimen**. Tombol menyala = kolom tampil; klik untuk menyembunyikan supaya ringkas. Pilihan berlaku untuk semua daftar dan diingat di peramban (localStorage). Menyembunyikan kolom Sentimen juga menyembunyikan ikon keranjang di judul kolom itu; tombol "🗑 Hapus (n)" pada bar pilihan tetap ada.
+- Kartu akun: tulisan "Sentimen :" dihapus; yang tampil hanya "Positif x% Netral y% Negatif z%".
+- Keterangan di atas daftar akun kini merinci **postingan tanpa akun per platform** (mis. "Instagram 203, X 4") beserta alasannya, supaya jelas kenapa sebuah platform tidak muncul.
+- Jawaban "kenapa Instagram/X tidak terdeteksi akunnya": Instagram dari hashtag Graph API Meta memang tidak menyertakan username (hanya tautan `/p/…`); X hanya terbaca bila alamat postingannya `x.com/username/status/…` atau crawler browser menyimpan akunnya. Akun Instagram baru bisa didapat lewat fitur Meta tambahan (oEmbed, butuh persetujuan) atau dari crawler browser; belum dikerjakan.
+
+### Revisi (siang): tampilan kartu akun & tanpa scroll
+- Daftar akun diubah menjadi **kartu** sesuai desain: lingkaran foto akun di kiri; di kanan nama akun (tebal) dan platform (kanan atas), `@username`, "Postingan terkait : N Post", dan "Sentimen : Positif x% Netral y% Negatif z%" berwarna. Foto profil tidak diberikan API, jadi lingkaran memuat **inisial** akun (warna sesuai platform).
+- **Tanpa bar scroll:** daftar *Media massa · artikel terbanyak per media* dan daftar akun tidak lagi dibatasi tinggi; daftar menyesuaikan jumlah data (sedikit tampil apa adanya, banyak tampil semuanya). Bagian *Media sosial · mention & engagement per platform* memang tidak ber-scroll.
+- Kartu tidak lagi menampilkan engagement per akun (tidak ada pada desain). Nama tampilan diambil dari nama media/Halaman/kanal bila ada; bila tidak, nama = username.
+
+### Ringkasan
+- Saat sebuah Top Isu diklik, panel **Rangkuman isu** kini punya bagian baru: **"Akun media sosial yang terdeteksi mengunggah konten terkait isu"**. Daftarnya per akun: nama akun, platform, jumlah postingan, total engagement (suka + komentar), bar sentimen, dan rincian positif/netral/negatif. Urut dari akun yang paling banyak mengunggah. Nama akun bisa diklik (membuka profil akun, atau postingan ber-engagement tertinggi bila profilnya tidak diketahui).
+- Akun dibaca dari alamat postingan: Threads `/@akun`, X `/akun/status`, TikTok `/@akun`, Instagram `/akun/p|reel/…`, Facebook `/halaman/posts|videos|…`; untuk YouTube dari nama kanal. Dihitung di browser dari daftar isu yang sama (rentang waktu terpilih), tanpa panggilan server baru.
+
+### Perlu diketahui (jujur)
+- **Postingan Instagram dari hashtag Meta tidak menyertakan nama akun** (batasan Graph API). Postingan itu tidak masuk daftar akun; jumlahnya ditulis di bawah judul ("N postingan tidak menampilkan akunnya"). Postingan Instagram dari browser/AI search yang alamatnya memuat nama akun tetap terdeteksi.
+- Untuk Facebook, nama yang tampil adalah nama pada alamat Halaman (mis. `kemenperin.ri`), bukan nama tampilan.
+- Bagian ini hanya muncul setelah sebuah isu diklik (sama seperti rangkuman isu).
+- Diuji dengan data contoh lewat node (pengenalan akun per platform, postingan tanpa akun, daftar kosong); tampilan di browser sungguhan belum saya lihat.
+
+### File berubah
+| File | Perubahan |
+|---|---|
+| `public/index.html` | `pjAcct()` dan `pjAcctHtml()`; bagian baru di panel Rangkuman isu; gaya `.pj-ac` |
+| `CHANGELOG.md` | Entri ini |
+
+### File ditambah
+Tidak ada.
+
+### Deploy
+Unggah `public/index.html`, lalu Ctrl+F5 di peramban. Tidak perlu migrasi.
+
+---
+
 ## 2026-12-03 (malam) — Facebook lewat Graph API (Halaman) + appsecret_proof
 
 ### Ringkasan

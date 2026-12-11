@@ -149,6 +149,28 @@ function approve_sources(array $rows, string $by, bool $merge = false, string $t
     }
     return $made;
 }
+/** Lepas sumber dari isu terverifikasi: tautan isu dihapus, isu yang jadi kosong dihapus, sisanya dihitung ulang. Dipakai Tolak & Hapus terpilih. */
+function sources_detach(array $ids): void {
+    $ids = array_values(array_unique(array_filter(array_map('intval', $ids), fn($i) => $i > 0))); if (!$ids) return;
+    $aff = [];
+    foreach (array_chunk($ids, 400) as $ch) { $m = in_marks($ch);
+        foreach (q("SELECT DISTINCT issue_id FROM issue_sources WHERE source_id IN ($m)", $ch) as $r) $aff[] = (int)$r['issue_id'];
+        x("DELETE FROM issue_sources WHERE source_id IN ($m)", $ch); }
+    foreach (array_unique($aff) as $iid) {
+        if ((int)one('SELECT COUNT(*) n FROM issue_sources WHERE issue_id=?', [$iid])['n'] === 0) x('DELETE FROM issues WHERE id=?', [$iid]);
+        else refresh_issue($iid);
+    }
+}
+/** Hapus permanen sumber terpilih beserta tautan isu, komentar, antrian komentar, dan keterkaitan project. Kunci dedupe (tabel seen) tetap, jadi tautan yang sama tidak masuk lagi saat crawling. */
+function sources_delete(array $ids): int {
+    $ids = array_values(array_unique(array_filter(array_map('intval', $ids), fn($i) => $i > 0))); if (!$ids) return 0;
+    sources_detach($ids); $n = 0;
+    foreach (array_chunk($ids, 400) as $ch) { $m = in_marks($ch);
+        foreach (['source_comments', 'comment_jobs', 'source_subjects', 'project_excluded'] as $t) { try { x("DELETE FROM $t WHERE source_id IN ($m)", $ch); } catch (Throwable $e) { /* tabel belum dibuat */ } }
+        $n += (int)one("SELECT COUNT(*) n FROM sources WHERE id IN ($m)", $ch)['n'];
+        x("DELETE FROM sources WHERE id IN ($m)", $ch); }
+    return $n;
+}
 /** $opts: project = slug project (tombol "Run" di dashboard project): hanya kata kunci + hashtag project itu, media online + media sosial, dan hasilnya LANGSUNG terverifikasi (tanpa antrian approval).
  *  $opts: channel = 'all' (online + sosial, default) | 'online' | 'social'; win = periode dari make_window() atau null; terms = hasil parse_terms() (pencarian hashtag/kata kunci, hanya kanal social).
  *  Crawling dengan periode atau pencarian selalu mengabaikan jeda kuota (parameternya berbeda dari crawling biasa) dan TIDAK memulai jeda sumber. */

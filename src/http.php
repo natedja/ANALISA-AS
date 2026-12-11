@@ -8,7 +8,8 @@ function http_multi(array $reqs): array {
     $mh = curl_multi_init(); $hs = [];
     foreach ($reqs as $i => $r) {
         $c = curl_init($r['url']);
-        $h = array_merge(['User-Agent: Analisaas/0.1 (+monitoring isu publik)'], $r['headers'] ?? []);
+        $ua = ['User-Agent: Analisaas/0.1 (+monitoring isu publik)']; foreach (($r['headers'] ?? []) as $hh) if (stripos($hh, 'User-Agent:') === 0) { $ua = []; break; } // User-Agent yang diberi pemanggil menggantikan bawaan
+        $h = array_merge($ua, $r['headers'] ?? []);
         curl_setopt_array($c, [CURLOPT_RETURNTRANSFER=>true, CURLOPT_FOLLOWLOCATION=>true, CURLOPT_MAXREDIRS=>5,
             CURLOPT_TIMEOUT=>$r['timeout'] ?? 20, CURLOPT_CONNECTTIMEOUT=>10, CURLOPT_CUSTOMREQUEST=>$r['method'] ?? 'GET', CURLOPT_ENCODING=>'']);
         if (isset($r['json'])) { $h[] = 'Content-Type: application/json'; curl_setopt($c, CURLOPT_POSTFIELDS, json_encode($r['json'], JSON_UNESCAPED_UNICODE)); }

@@ -16,7 +16,9 @@ class FbException extends RuntimeException {
     public function gone(): bool { return $this->apiCode === 100 && in_array($this->sub, [33, 2108006], true) || $this->getCode() === 404; }
 }
 function fb_token(): string { $t = env('FACEBOOK_ACCESS_TOKEN'); return $t !== '' ? $t : env('INSTAGRAM_ACCESS_TOKEN'); }
-function fb_ready(): bool { return fb_token() !== ''; }
+/** API Halaman Facebook dipakai Run hanya bila FACEBOOK_USE_API=1 (default: crawling browser). */
+function fb_api_on(): bool { return env('FACEBOOK_USE_API', '0') === '1'; }
+function fb_ready(): bool { return fb_token() !== '' && fb_api_on(); }
 /** Pengambil HTTP; diganti di tes lewat $GLOBALS['FB_HTTP'] (fn(string $url): array [status, body, error]). */
 function fb_fetch(string $url): array {
     if (isset($GLOBALS['FB_HTTP'])) return ($GLOBALS['FB_HTTP'])($url);
@@ -34,7 +36,7 @@ function fb_remember(string $url, string $id): void {
 function fb_post_id(string $url): ?string { fb_schema(); $r = one('SELECT post_id FROM fb_posts WHERE url_key=?', [url_key(norm_url($url))]); return $r ? (string)$r['post_id'] : null; }
 /** Panggilan Graph API. $path relatif ("PAGE/posts") atau URL penuh (paging.next, sudah memuat token). */
 function fb_call(string $path, array $params = []): array {
-    if (!fb_ready()) throw new FbException('FACEBOOK_ACCESS_TOKEN belum diisi', 0, 190);
+    if (fb_token() === '') throw new FbException('FACEBOOK_ACCESS_TOKEN belum diisi', 0, 190);
     $url = preg_match('~^https://~', $path) ? $path : ig_base() . '/' . ltrim($path, '/') . '?' . http_build_query($params + ['access_token' => fb_token()] + meta_proof_params(fb_token()));
     for ($try = 0; ; $try++) {
         $r = fb_fetch($url);
@@ -46,7 +48,7 @@ function fb_call(string $path, array $params = []): array {
 }
 /** Uji koneksi (tombol "Uji"): [status, body, error] seperti http(). */
 function fb_ping(): array {
-    if (!fb_ready()) return [0, '', 'FACEBOOK_ACCESS_TOKEN belum diisi'];
+    if (fb_token() === '') return [0, '', 'FACEBOOK_ACCESS_TOKEN belum diisi'];
     return fb_fetch(ig_base() . '/me?' . http_build_query(['fields' => 'id,name', 'access_token' => fb_token()] + meta_proof_params(fb_token())));
 }
 /** Halaman dari penulisan bebas: username, ID angka, atau alamat (facebook.com/nama, /profile.php?id=…, /pages/Nama/ID). Kosong bila tidak dikenali. */

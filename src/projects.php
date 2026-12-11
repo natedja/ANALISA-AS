@@ -134,10 +134,10 @@ function project_run_queue(string $slug, array $s, ?array $win, callable $L): ar
     return [
         ['pj_kw', 'Project: kata kunci (media online)', true, true, '', 0, fn() => col_project($s, $L, $slug), 'online', false],
         ['pj_ig', 'Project: hashtag Instagram (Graph API)', true, ig_ready(), 'INSTAGRAM_ACCESS_TOKEN kosong', 0, fn() => col_instagram($s, $L, $slug), 'social', true], // Meta: recent_media hanya 24 jam terakhir
-        ['pj_th', 'Project: Threads (Threads API)', true, function_exists('th_ready') && th_ready(), 'THREADS_ACCESS_TOKEN kosong', 0, fn() => col_threads($s, $L, $slug), 'social', false],
+        ['pj_th', 'Project: Threads (Threads API)', true, function_exists('th_ready') && th_ready(), 'API Threads nonaktif (isi THREADS_USE_API=1 + token); Run memakai browser', 0, fn() => col_threads($s, $L, $slug), 'social', false],
         ['pj_ai', 'Project: media sosial via AI web search (hashtag + kata kunci)', true, ai_has_key(), 'OPENAI_API_KEY/GEMINI_API_KEY kosong', 0, fn() => col_project_social($slug, $win, $L), 'social', false],
         ['pj_yt', 'Project: YouTube (Data API v3)', true, function_exists('yt_ready') && yt_ready(), 'YOUTUBE_API_KEY kosong', 0, fn() => col_youtube($s, $L, $slug), 'social', false],
-        ['pj_fb', 'Project: Facebook Halaman (Graph API)', true, function_exists('fb_ready') && fb_ready(), 'FACEBOOK_ACCESS_TOKEN kosong', 0, fn() => col_facebook($s, $L, $slug), 'social', false],
+        ['pj_fb', 'Project: Facebook Halaman (Graph API)', true, function_exists('fb_ready') && fb_ready(), 'API Facebook nonaktif (isi FACEBOOK_USE_API=1 + token); Run memakai browser', 0, fn() => col_facebook($s, $L, $slug), 'social', false],
         ['pj_scrape', 'Project: Threads, Facebook, TikTok & X via browser (tanpa API, tidak resmi)', true, function_exists('social_crawl_ready') && social_crawl_ready(), 'sesi login Threads/Facebook/TikTok/X belum dipasang atau Python tidak bisa dijalankan (php cron.php social check)', 0, fn() => col_project_scrape($slug, $win, $L), 'social', false],
     ];
 }
@@ -230,6 +230,59 @@ function project_request_decide(int $id, bool $approve, string $by): void {
             throw new RuntimeException('Gagal menulis folder projects/' . $r['slug'] . ' (periksa izin tulis folder projects/)');
     }
     x('UPDATE project_requests SET status=?, decided_by=?, decided_at=? WHERE id=?', [$approve ? 'approved' : 'rejected', $by, now_utc(), $id]);
+}
+
+/* ---------- HAPUS PROJECT (khusus administrator utama) ----------
+   mode 'keep'  = PERTAHANKAN DATA: folder projects/<slug> dipindah ke projects/_arsip/<slug>-<waktu> (project hilang dari dashboard & jadwal), seluruh berita/postingan/komentar di database tetap ada.
+                  Memulihkan = pindahkan foldernya kembali ke projects/<slug>. Catatan: membuat project baru dengan slug yang sama akan memunculkan lagi data lama itu.
+   mode 'delete'= HAPUS DATA: konfigurasi + semua data project dihapus permanen. Berita/postingan yang HANYA milik project ini ikut dihapus (beserta komentar, antrian komentar, tautan isu);
+                  yang juga dipakai project lain dipertahankan (hanya tautan ke project ini dilepas). */
+function project_remove(string $slug, string $mode, string $by): array {
+    if (!preg_match('/^[a-z0-9-]+$/', $slug) || !isset(projects()[$slug])) throw new InvalidArgumentException('Project tidak ditemukan');
+    if (!in_array($mode, ['keep', 'delete'], true)) throw new InvalidArgumentException('Pilih "hapus data" atau "pertahankan data"');
+    $base = realpath(ROOT . '/projects'); $dir = realpath(ROOT . '/projects/' . $slug);
+    if (!$base || !$dir || dirname($dir) !== $base) throw new RuntimeException('Folder project tidak valid');
+    $stamp = gmdate('Ymd-His'); $res = ['slug' => $slug, 'mode' => $mode, 'sources' => 0, 'kept_shared' => 0, 'comments' => 0, 'archive' => null];
+    if ($mode === 'keep') {
+        $arc = $base . '/_arsip'; if (!is_dir($arc) && !@mkdir($arc, 0775, true)) throw new RuntimeException('Gagal membuat folder projects/_arsip (periksa izin tulis folder projects/)');
+        $to = "$arc/$slug-$stamp"; if (!@rename($dir, $to)) throw new RuntimeException('Gagal memindahkan folder project (periksa izin tulis folder projects/)');
+        $res['archive'] = 'projects/_arsip/' . "$slug-$stamp"; projects(true); sched_forget_project($slug);
+        return $res;
+    }
+    $tmp = "$base/_hapus-$slug-$stamp"; if (!@rename($dir, $tmp)) throw new RuntimeException('Gagal menghapus folder project (periksa izin tulis folder projects/)');
+    try {
+        project_schema(); project_excluded_schema(); comments_schema(); topic_schema(); project_terms_schema(); $pdo = db(); $pdo->beginTransaction();
+        $ids = array_map('intval', array_column(q('SELECT DISTINCT source_id FROM source_subjects WHERE project=?', [$slug]), 'source_id'));
+        $shared = []; foreach (array_chunk($ids, 400) as $ch) foreach (q('SELECT source_id FROM source_subjects WHERE source_id IN (' . in_marks($ch) . ') AND project!=?', [...$ch, $slug]) as $o) $shared[(int)$o['source_id']] = 1;
+        $own = array_values(array_filter($ids, fn($i) => empty($shared[$i]))); $res['kept_shared'] = count($ids) - count($own);
+        foreach (array_chunk($own, 400) as $ch) { $m = in_marks($ch);
+            $urls = array_column(q("SELECT url FROM sources WHERE id IN ($m)", $ch), 'url');
+            $res['comments'] += (int)(one("SELECT COUNT(*) n FROM source_comments WHERE source_id IN ($m)", $ch)['n'] ?? 0);
+            $aff = array_column(q("SELECT DISTINCT issue_id FROM issue_sources WHERE source_id IN ($m)", $ch), 'issue_id');
+            foreach (['source_comments', 'comment_jobs', 'issue_sources', 'source_subjects', 'project_excluded'] as $t) x("DELETE FROM $t WHERE source_id IN ($m)", $ch);
+            x("DELETE FROM sources WHERE id IN ($m)", $ch); $res['sources'] += count($ch);
+            foreach ($urls as $u) { $k = url_key(norm_url((string)$u)); if ($k !== '') x('DELETE FROM seen WHERE k=?', [$k]); }
+            foreach (array_unique($aff) as $iid) { if ((int)(one('SELECT COUNT(*) n FROM issue_sources WHERE issue_id=?', [$iid])['n'] ?? 0) === 0) x('DELETE FROM issues WHERE id=?', [$iid]); elseif (function_exists('refresh_issue')) refresh_issue((int)$iid, $pdo); }
+        }
+        foreach (['source_subjects', 'project_excluded', 'comment_jobs', 'project_topic_summaries', 'project_changes', 'sched_log'] as $t) { try { x("DELETE FROM $t WHERE project=?", [$slug]); } catch (Throwable $e) {} }
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if (db()->inTransaction()) db()->rollBack();
+        @rename($tmp, $dir); // gagal: kembalikan folder, tidak ada yang berubah
+        throw new RuntimeException('Gagal menghapus data project: ' . $e->getMessage());
+    }
+    $rm = function (string $d) use (&$rm) { foreach (scandir($d) ?: [] as $f) { if ($f === '.' || $f === '..') continue; $p = "$d/$f"; is_dir($p) && !is_link($p) ? $rm($p) : @unlink($p); } @rmdir($d); };
+    if (str_starts_with(realpath($tmp) ?: '', $base . '/_hapus-')) $rm($tmp);
+    projects(true); sched_forget_project($slug);
+    return $res;
+}
+/** Lepaskan project dari pengaturan jadwal (project_schedule / comment_schedule). */
+function sched_forget_project(string $slug): void {
+    foreach (['project_schedule', 'comment_schedule'] as $kind) {
+        $r = one('SELECT value FROM settings WHERE key=?', [$kind]); if (!$r) continue; $v = json_decode((string)$r['value'], true);
+        if (!is_array($v) || empty($v['projects']) || !is_array($v['projects'])) continue;
+        $v['projects'] = array_values(array_filter($v['projects'], fn($p) => $p !== $slug)); x('UPDATE settings SET value=? WHERE key=?', [json_encode($v), $kind]);
+    }
 }
 
 /* ---------- KELOLA KATA KUNCI & HASHTAG PROJECT (khusus administrator) ----------

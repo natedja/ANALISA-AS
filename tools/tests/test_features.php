@@ -6,7 +6,7 @@ $tmp = sys_get_temp_dir() . '/ams_ft_' . getmypid(); @mkdir("$tmp/src", 0775, tr
 foreach (glob("$root/src/*.php") as $f) copy($f, "$tmp/src/" . basename($f));
 foreach (['uji-a', 'uji-b'] as $slug) { @mkdir("$tmp/projects/$slug", 0775, true);
     file_put_contents("$tmp/projects/$slug/project.json", json_encode(['slug' => $slug, 'name' => $slug, 'subjects' => ['A' => ['label' => $slug, 'keywords' => ['Sarmuji'], 'search' => ['Sarmuji']]], 'facebook' => ['pages' => ['kemenperin.ri', 'https://www.facebook.com/media.uji', '???']]])); }
-file_put_contents("$tmp/.env", "YOUTUBE_API_KEY=KUNCI_UJI\nTHREADS_ACCESS_TOKEN=TOKEN_UJI\nFACEBOOK_ACCESS_TOKEN=FB_UJI\nMETA_APP_SECRET=RAHASIA\n");
+file_put_contents("$tmp/.env", "YOUTUBE_API_KEY=KUNCI_UJI\nTHREADS_ACCESS_TOKEN=TOKEN_UJI\nTHREADS_USE_API=1\nFACEBOOK_USE_API=1\nFACEBOOK_ACCESS_TOKEN=FB_UJI\nINSTAGRAM_ACCESS_TOKEN=IG_UJI\nIG_OEMBED_MAX=3\nMETA_APP_SECRET=RAHASIA\n");
 require "$tmp/src/config.php";
 foreach (['db','http','collectors','ai','pipeline','reports','demo','instagram','projects','comments','youtube','threads','facebook','social_crawl','topics','scheduler'] as $f) require_once "$tmp/src/$f.php";
 $fail = 0;
@@ -124,6 +124,67 @@ $err = ''; try { col_facebook(settings(), function ($m) {}, 'uji-a'); } catch (T
 t('semua Halaman gagal → Run melaporkan kegagalan', str_contains($err, 'semua Halaman gagal'), $err);
 t('fb_ping memakai token', json_decode((($GLOBALS['FB_HTTP'] = fn($u) => [200, '{"id":"9","name":"Uji"}', ''])('x'))[1], true)['name'] === 'Uji' && fb_ping()[0] === 200);
 
+echo "[Instagram oEmbed (akun pemilik postingan)]\n";
+$igCalls = []; $GLOBALS['IG_HTTP'] = function (string $url) use (&$igCalls): array {
+    $p = parse_url($url); parse_str($p['query'] ?? '', $q);
+    if (!str_ends_with($p['path'], '/instagram_oembed')) return [404, '{}', '']; $igCalls[] = $q['url'] ?? '';
+    if (str_contains($q['url'], '/p/BAD')) return [400, json_encode(['error' => ['message' => 'Media not found', 'code' => 100]]), ''];
+    if (str_contains($q['url'], '/p/PERM')) return [400, json_encode(['error' => ['message' => '(#10) Application does not have permission for this action (oEmbed Read)', 'code' => 10]]), ''];
+    return [200, json_encode(['author_name' => 'akun.' . substr(md5($q['url']), 0, 5), 'provider_name' => 'Instagram']), ''];
+};
+$igLog = []; $items = [['url' => 'https://www.instagram.com/p/AAA/', 'origin' => 'Instagram', 'media' => 'Instagram'], ['url' => 'https://www.instagram.com/p/BAD/', 'origin' => 'Instagram', 'media' => 'Instagram'], ['url' => 'https://x.com/a/status/12345', 'origin' => 'X', 'media' => 'X']];
+ig_fill_authors($items, function ($m) use (&$igLog) { $igLog[] = $m; });
+t('oEmbed mengisi @username pada postingan Instagram', str_starts_with($items[0]['media'], '@akun.') && $items[1]['media'] === 'Instagram' && $items[2]['media'] === 'X', json_encode($items));
+$n1 = count($igCalls); $it2 = [['url' => 'https://www.instagram.com/p/AAA/', 'origin' => 'Instagram', 'media' => 'Instagram']]; ig_fill_authors($it2, function ($m) {});
+t('hasil oEmbed dicache (tidak memanggil Meta lagi)', count($igCalls) === $n1 && $it2[0]['media'] === $items[0]['media']);
+$id = (int)x("INSERT INTO sources(url,title,snippet,media,origin,province,status,score,fetched_at,published_at,demo,sentiment,cluster) VALUES('https://www.instagram.com/p/OLD1/','t','s','Instagram','Instagram','Nasional','approved',60,?,?,0,'netral','')", [now_utc(), now_utc()]);
+$none = []; ig_fill_authors($none, function ($m) use (&$igLog) { $igLog[] = $m; });
+t('postingan Instagram lama dilengkapi akunnya', str_starts_with((string)one('SELECT media FROM sources WHERE url=?', ['https://www.instagram.com/p/OLD1/'])['media'], '@akun.'), implode(' | ', $igLog));
+t('batas IG_OEMBED_MAX per Run dihormati', count($igCalls) <= 3, (string)count($igCalls));
+$igLog = []; $x2 = [['url' => 'https://www.instagram.com/p/PERM1/', 'origin' => 'Instagram', 'media' => 'Instagram']]; x('DELETE FROM ig_authors'); x("DELETE FROM sources WHERE url LIKE '%/p/OLD1/'");
+ig_fill_authors($x2, function ($m) use (&$igLog) { $igLog[] = $m; });
+t('izin oEmbed ditolak → berhenti dengan petunjuk, postingan tetap "Instagram"', $x2[0]['media'] === 'Instagram' && count(array_filter($igLog, fn($l) => str_contains($l, 'berhenti') && str_contains($l, 'oEmbed Read'))) === 1, implode(' | ', $igLog));
+x('DELETE FROM ig_authors'); x("INSERT INTO settings(key,value) VALUES('meta_app_id', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", [json_encode('123')]);
+$tk = []; $mode = 'app-ditolak';
+$GLOBALS['IG_HTTP'] = function (string $url) use (&$tk, &$mode): array {
+    $p = parse_url($url); parse_str($p['query'] ?? '', $q); if (!str_ends_with($p['path'], '/instagram_oembed')) return [404, '{}', '']; $tk[] = $q['access_token'];
+    if ($q['access_token'] === '123|RAHASIA' && $mode === 'app-ditolak') return [400, json_encode(['error' => ['message' => 'Invalid OAuth access token', 'code' => 190]]), ''];
+    return [200, json_encode(['author_name' => 'dari.' . ($q['access_token'] === '123|RAHASIA' ? 'app' : 'user')]), ''];
+};
+$f1 = [['url' => 'https://www.instagram.com/p/TOK1/', 'origin' => 'Instagram', 'media' => 'Instagram']]; ig_fill_authors($f1, function ($m) {});
+t('oEmbed: app access token dicoba dulu, ditolak → jatuh ke token pengguna', $tk === ['123|RAHASIA', 'IG_UJI'] && $f1[0]['media'] === '@dari.user', json_encode([$tk, $f1]));
+$tk = []; $mode = 'app-ok'; $f2 = [['url' => 'https://www.instagram.com/p/TOK2/', 'origin' => 'Instagram', 'media' => 'Instagram']]; ig_fill_authors($f2, function ($m) {});
+t('oEmbed: app access token dipakai bila diterima', $tk === ['123|RAHASIA'] && $f2[0]['media'] === '@dari.app', json_encode([$tk, $f2]));
+t('uji mandiri ig-authors menjelaskan token', str_contains(implode(' ', ig_authors_check()), 'app access token'));
+unset($GLOBALS['IG_HTTP']);
+
+echo "[Hapus project (administrator utama)]\n";
+foreach (['uji-d', 'uji-e'] as $slug) { @mkdir("$tmp/projects/$slug", 0775, true); file_put_contents("$tmp/projects/$slug/project.json", json_encode(['slug' => $slug, 'name' => $slug, 'subjects' => ['A' => ['label' => $slug, 'keywords' => ['Zzz'], 'search' => ['Zzz']]]])); }
+projects(true);
+$own = $mk('https://x.test/hapus-own', 'RSS', 'netral', ['uji-d']); $shr = $mk('https://x.test/hapus-shared', 'RSS', 'netral', ['uji-d', 'uji-a']);
+x("INSERT INTO source_comments(source_id,comment_id,username,text,fetched_at) VALUES(?,?,?,?,?)", [$own, 'k1', 'u', 'komentar', now_utc()]);
+$e = ''; try { project_remove('uji-d', 'sembarang', 'admin'); } catch (Throwable $ex) { $e = get_class($ex); }
+t('mode tidak dikenal ditolak', $e === 'InvalidArgumentException');
+$e = ''; try { project_remove('../etc', 'delete', 'admin'); } catch (Throwable $ex) { $e = get_class($ex); }
+t('slug tidak valid ditolak', $e === 'InvalidArgumentException');
+$r = project_remove('uji-d', 'delete', 'admin');
+t('hapus data: sumber milik project saja terhapus, komentar ikut', $r['sources'] === 1 && $r['kept_shared'] === 1 && $r['comments'] === 1 && !one('SELECT 1 FROM sources WHERE id=?', [$own]) && !one('SELECT 1 FROM source_comments WHERE source_id=?', [$own]), json_encode($r));
+t('hapus data: sumber bersama project lain dipertahankan, hanya tautan dilepas', (bool)one('SELECT 1 FROM sources WHERE id=?', [$shr]) && !one("SELECT 1 FROM source_subjects WHERE source_id=? AND project='uji-d'", [$shr]) && (bool)one("SELECT 1 FROM source_subjects WHERE source_id=? AND project='uji-a'", [$shr]));
+t('hapus data: folder & project hilang', !is_dir("$tmp/projects/uji-d") && !isset(projects()['uji-d']) && !glob("$tmp/projects/_hapus-*"));
+$k1 = $mk('https://x.test/arsip-1', 'RSS', 'netral', ['uji-e']);
+$r = project_remove('uji-e', 'keep', 'admin');
+t('pertahankan data: folder diarsipkan, project hilang dari daftar, data tetap', !is_dir("$tmp/projects/uji-e") && is_file("$tmp/$r[archive]/project.json") && !isset(projects()['uji-e']) && (bool)one('SELECT 1 FROM sources WHERE id=?', [$k1]) && (bool)one("SELECT 1 FROM source_subjects WHERE source_id=? AND project='uji-e'", [$k1]), json_encode($r));
+t('arsip tidak terbaca sebagai project', count(glob("$tmp/projects/*/project.json")) === 2);
+t('project lain tidak terpengaruh', isset(projects()['uji-a']) && isset(projects()['uji-b']));
+
+echo "[Crawling browser: scroll & sumber]\n";
+putenv('SOCIAL_SCROLLS=9'); putenv('SOCIAL_SCROLL_WAIT_MS=3000');
+$pe = comments_proc_env();
+t('opsi scroll diteruskan ke crawler lewat env', ($pe['SOCIAL_SCROLLS'] ?? '') === '9' && ($pe['SOCIAL_SCROLL_WAIT_MS'] ?? '') === '3000');
+t('opsi crawling boleh diubah dari Pengaturan', isset(ENV_MANAGED['SOCIAL_SCROLL_PX'], ENV_MANAGED['THREADS_USE_API'], ENV_MANAGED['FACEBOOK_USE_API']));
+t('API aktif hanya bila *_USE_API=1 (tes ini mengaktifkan)', th_ready() && fb_ready() && th_api_on() && fb_api_on());
+$py = trim((string)shell_exec('cd ' . escapeshellarg(dirname(__DIR__, 2)) . ' && SOCIAL_SCROLLS=9 SOCIAL_SCROLL_WAIT_MS=99999 SOCIAL_SCROLL_PX=abc PYTHONPATH=tools python3 -c "import social_crawl as c; print(c.SCROLLS, c.SCROLL_WAIT_MS, c.SCROLL_PX, c.COMMENT_SCROLLS)" 2>&1'));
+t('crawler membaca env scroll, dibatasi & fallback ke bawaan', $py === '9 15000 2200 8', $py);
 echo "[Penjadwal]\n";
 t('sched_clean membuang jam rusak & membatasi nilai', sched_clean('project_schedule', ['on' => 1, 'times' => ['08:00', '25:00', 'x', '08:00', '16:30'], 'days' => 99])['times'] === ['08:00', '16:30'] && sched_clean('project_schedule', ['days' => 99])['days'] === 30);
 $noon = strtotime(date('Y-m-d') . ' 12:00:00');

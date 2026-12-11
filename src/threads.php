@@ -15,7 +15,9 @@ class ThException extends RuntimeException {
     public function perm(): bool { return in_array($this->apiCode, [10, 200, 283], true) || $this->getCode() === 403; }
 }
 function th_token(): string { return env('THREADS_ACCESS_TOKEN'); }
-function th_ready(): bool { return th_token() !== ''; }
+/** API Threads dipakai Run hanya bila THREADS_USE_API=1 (default: crawling browser). Token saja tidak cukup. */
+function th_api_on(): bool { return env('THREADS_USE_API', '0') === '1'; }
+function th_ready(): bool { return th_token() !== '' && th_api_on(); }
 /** Pengambil HTTP; diganti di tes lewat $GLOBALS['TH_HTTP'] (fn(string $url): array [status, body, error]). */
 function th_fetch(string $url): array {
     if (isset($GLOBALS['TH_HTTP'])) return ($GLOBALS['TH_HTTP'])($url);
@@ -31,7 +33,7 @@ function th_schema(): void {
 function th_budget(): int { return max(20, min(100000, (int)(env('THREADS_WEEKLY_QUERIES', '450') ?: 450))); }
 function th_queries_week(): int { th_schema(); return (int)one('SELECT COUNT(*) n FROM th_calls WHERE at>=?', [gmdate(FMT, time() - 7 * 86400)])['n']; }
 function th_call(string $path, array $params = [], bool $countSearch = false): array {
-    if (!th_ready()) throw new ThException('THREADS_ACCESS_TOKEN belum diisi', 0, 190);
+    if (th_token() === '') throw new ThException('THREADS_ACCESS_TOKEN belum diisi', 0, 190);
     th_schema();
     $url = TH_BASE . '/' . ltrim($path, '/') . '?' . http_build_query($params + ['access_token' => th_token()]);
     for ($try = 0; ; $try++) {
@@ -47,7 +49,7 @@ function th_call(string $path, array $params = [], bool $countSearch = false): a
 function th_ping(): array { return th_fetch(TH_BASE . '/me?' . http_build_query(['fields' => 'id,username', 'access_token' => th_token()])); }
 /** Perpanjang token 60 hari (butuh token berumur ≥ 24 jam dan belum kedaluwarsa). Tertulis ke .env. true bila berhasil. */
 function th_refresh_token(): bool {
-    if (!th_ready()) return false;
+    if (th_token() === '') return false;
     $last = one("SELECT value FROM settings WHERE key='th_refresh_try'"); if ($last && time() - (int)json_decode($last['value'], true) < 6 * 3600) return false; // jangan menembak API tiap 5 menit bila gagal (mis. token < 24 jam)
     x("INSERT INTO settings(key,value) VALUES('th_refresh_try',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", [json_encode(time())]);
     $r = th_fetch('https://graph.threads.net/refresh_access_token?' . http_build_query(['grant_type' => 'th_refresh_token', 'access_token' => th_token()]));

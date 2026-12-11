@@ -6,6 +6,10 @@ require __DIR__ . '/src/config.php'; foreach (['db','http','collectors','ai','pi
 set_time_limit(1800);
 [$_, $job, $ses] = $argv + [null, '', ''];
 $force = in_array('force', $argv, true);
+if ($job === 'ig-authors' && ($argv[2] ?? '') === 'fill') { // `php cron.php ig-authors fill [N]` = lengkapi akun pemilik postingan Instagram lama sebanyak N tautan (bawaan 1000)
+    try { $none = []; ig_fill_authors($none, function ($m) { echo trim($m) . "\n"; }, max(1, (int)($argv[3] ?? 1000))); exit(0); } catch (Throwable $e) { echo 'GAGAL: ' . $e->getMessage() . "\n"; exit(1); }
+}
+if ($job === 'ig-authors') { try { echo implode("\n", ig_authors_check()) . "\n"; exit(0); } catch (Throwable $e) { echo 'GAGAL: ' . $e->getMessage() . "\n"; exit(1); } } // uji akun pemilik postingan Instagram lewat oEmbed
 if ($job === 'instagram') { try { echo implode("\n", ig_check()) . "\n"; exit(0); } catch (Throwable $e) { echo 'GAGAL: ' . $e->getMessage() . "\n"; exit(1); } } // cek koneksi & hashtag Instagram tanpa menyimpan data (tidak terpengaruh auto_schedule)
 if ($job === 'social') { // cek crawler Threads/Facebook/TikTok/X (Python + Playwright + Chromium + berkas sesi login). `php cron.php social check`
     [$ok, $msg] = social_crawl_check(); echo ($ok ? '' : 'GAGAL: ') . $msg . "\n"; foreach (social_crawl_sessions() as $k => $age) echo "  sesi $k: " . ($age === null ? 'belum dipasang (' . social_crawl_dir() . "/$k.json)" : "ada, $age hari") . "\n"; exit($ok ? 0 : 1);
